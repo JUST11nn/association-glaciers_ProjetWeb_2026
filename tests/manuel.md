@@ -1,0 +1,11 @@
+# Tests manuels — à effectuer et consigner
+- [ ] Inscription avec courriel inédit, Québec et Magog : redirection connexion, une ligne users et une ligne customer_profiles.
+- [ ] Courriel déjà utilisé : message, aucune création partielle.
+- [ ] Province Ontario et ville du Québec (requête modifiée) : refus serveur.
+- [ ] Mot de passe court ou confirmation différente : refus.
+- [ ] Connexion incorrecte : message; connexion correcte : profil.
+- [ ] Modifier nom, ville et adresse, enregistrer : profil et SQL actualisés.
+- [ ] Déconnexion puis /account : redirection vers /login.
+- [ ] Sans JS : bouton Afficher les villes, puis ressaisir mot de passe et confirmation avant enregistrement.
+- [ ] API villes en GET : 405; POST valide : JSON.
+- [ ] Tester mobile et WebDev avec HTTPS.
