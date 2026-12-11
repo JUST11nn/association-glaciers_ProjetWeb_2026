@@ -1,27 +1,256 @@
 <?php
-ini_set('display_errors','0');
-ini_set('session.use_strict_mode','1');
-session_set_cookie_params(['httponly'=>true,'secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off','samesite'=>'Lax']);
+
+ini_set('display_errors', '0');
+ini_set('session.use_strict_mode', '1');
+
+session_set_cookie_params([
+    'httponly' => true,
+    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'samesite' => 'Lax'
+]);
+
 session_start();
+
 $_SESSION['jeton'] ??= bin2hex(random_bytes(32));
-define('BASE_URL',rtrim(str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME'])),'/'));
+
+define('BASE_URL', rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/'));
+
 require_once __DIR__.'/../app/core/Http.php';
 require_once __DIR__.'/../app/core/Database.php';
-foreach(['Province','Ville','Utilisateur','CompteClient'] as $model) require_once __DIR__.'/../app/models/'.$model.'.php';
-foreach(['AccountController','ApiController'] as $controller) require_once __DIR__.'/../app/controllers/'.$controller.'.php';
-if(is_file(__DIR__.'/../vendor/autoload.php')) require_once __DIR__.'/../vendor/autoload.php';
-$uri=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH) ?: '/';
-$path=rtrim(substr($uri,strlen(BASE_URL)),'/') ?: '/';
-if($path==='/index.php') $path='/';
-$method=$_SERVER['REQUEST_METHOD'];
+
+// Chargement des modeles
+foreach ([
+    'Province',
+    'Ville',
+    'Utilisateur',
+    'CompteClient',
+    'Cremerie',
+    'Favori'
+] as $model) {
+    require_once __DIR__.'/../app/models/'.$model.'.php';
+}
+
+// Chargement des controleurs
+foreach ([
+    'AccountController',
+    'ApiController',
+    'CremerieController',
+    'FavoriController'
+] as $controller) {
+    require_once __DIR__.'/../app/controllers/'.$controller.'.php';
+}
+
+// Chargement de Twig
+if (is_file(__DIR__.'/../vendor/autoload.php')) {
+    require_once __DIR__.'/../vendor/autoload.php';
+}
+
+// Gestion des URL
+$uri = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
+
+$path = rtrim(substr(
+    $uri,
+    strlen(rawurldecode(BASE_URL))
+), '/') ?: '/';
+
+if ($path === '/index.php') {
+    $path = '/';
+}
+
+$method = $_SERVER['REQUEST_METHOD'];
+
 try {
-    if($path==='/') redirect(isset($_SESSION['user_id'])?'/account':'/register');
-    $routes=['/register'=>[['GET','POST'],'account','register'],'/login'=>[['GET','POST'],'account','login'],'/account'=>[['GET'],'account','profile'],'/account/edit'=>[['GET','POST'],'account','edit'],'/logout'=>[['POST'],'account','logout'],'/api/cities'=>[['POST'],'api','cities'],'/api/account/password/validate'=>[['POST'],'api','password']];
-    if(!isset($routes[$path])) { http_response_code(404); exit('Page introuvable.'); }
-    [$methods,$type,$action]=$routes[$path];
-    if(!in_array($method,$methods,true)){ header('Allow: '.implode(', ',$methods)); if($type==='api') jsonResponse(['erreur'=>'Méthode non autorisée.'],405); http_response_code(405); exit('Méthode non autorisée.'); }
-    $db=Database::connect();
-    $controller=$type==='api'?new ApiController($db):new AccountController($db);
-    $controller->$action();
-} catch(DomainException $e) { if(str_starts_with($path,'/api/')) jsonResponse(['erreur'=>$e->getMessage()],400); http_response_code(400); exit(e($e->getMessage())); }
-catch(Throwable $e) { error_log($e->getMessage()); if(str_starts_with($path,'/api/')) jsonResponse(['erreur'=>'Erreur serveur.'],500); http_response_code(500); exit('Erreur serveur. Vérifie la configuration et les journaux PHP.'); }
+
+    // Routes des Sprints 1 et 2
+    $routes = [
+
+        // Comptes utilisateurs
+        '/register' => [
+            ['GET', 'POST'], 'account', 'register'
+        ],
+
+        '/login' => [
+            ['GET', 'POST'], 'account', 'login'
+        ],
+
+        '/account' => [
+            ['GET'], 'account', 'profile'
+        ],
+
+        '/account/edit' => [
+            ['GET', 'POST'], 'account', 'edit'
+        ],
+
+        '/logout' => [
+            ['POST'], 'account', 'logout'
+        ],
+
+        // API du Sprint 1
+        '/api/cities' => [
+            ['POST'], 'api', 'cities'
+        ],
+
+        '/api/account/password/validate' => [
+            ['POST'], 'api', 'password'
+        ],
+
+        // Page d'accueil
+        '/' => [
+            ['GET'], 'cremerie', 'index'
+        ],
+
+        // Ajouter une cremerie
+        '/shops/create' => [
+            ['GET', 'POST'], 'cremerie', 'create'
+        ],
+
+        // Mes cremeries
+        '/shops/owned' => [
+            ['GET'], 'cremerie', 'owned'
+        ],
+
+        // Recherche, filtres et tri
+        '/api/stores' => [
+            ['GET'], 'cremerie', 'stores'
+        ],
+
+        // Page Mes favoris
+        '/shops/favorites' => [
+            ['GET'], 'favori', 'index'
+        ],
+
+        // Ajouter ou retirer un favori
+        '/api/favorites' => [
+            ['POST'], 'favori', 'update'
+        ]
+    ];
+
+    $arguments = [];
+
+    // Fiche detaillee
+    if (preg_match('~^/shops/([1-9][0-9]*)$~', $path, $matches)) {
+
+        $routes[$path] = [
+            ['GET'], 'cremerie', 'show'
+        ];
+
+        $arguments = [(int)$matches[1]];
+    }
+
+    // Modifier une cremerie
+    if (preg_match('~^/shops/([1-9][0-9]*)/edit$~', $path, $matches)) {
+
+        $routes[$path] = [
+            ['GET', 'POST'], 'cremerie', 'edit'
+        ];
+
+        $arguments = [(int)$matches[1]];
+    }
+
+    // Supprimer une cremerie
+    if (preg_match('~^/shops/([1-9][0-9]*)/delete$~', $path, $matches)) {
+
+        $routes[$path] = [
+            ['POST'], 'cremerie', 'delete'
+        ];
+
+        $arguments = [(int)$matches[1]];
+    }
+
+    // Verification de la route
+    if (!isset($routes[$path])) {
+
+        if (str_starts_with($path, '/api/')) {
+
+            jsonResponse([
+                'erreur' => 'Route API introuvable.'
+            ], 404);
+
+            return;
+        }
+
+        http_response_code(404);
+        exit('Page introuvable.');
+    }
+
+    [$methods, $type, $action] = $routes[$path];
+
+    // Verification de la methode HTTP
+    if (!in_array($method, $methods, true)) {
+
+        header('Allow: '.implode(', ', $methods));
+
+        if (str_starts_with($path, '/api/')) {
+
+            jsonResponse([
+                'erreur' => 'Méthode non autorisée.'
+            ], 405);
+
+            return;
+        }
+
+        http_response_code(405);
+        exit('Méthode non autorisée.');
+    }
+
+    // Connexion a MySQL
+    $db = Database::connect();
+
+    // Selection du controleur
+    switch ($type) {
+
+        case 'account':
+            $controller = new AccountController($db);
+            break;
+
+        case 'api':
+            $controller = new ApiController($db);
+            break;
+
+        case 'cremerie':
+            $controller = new CremerieController($db);
+            break;
+
+        case 'favori':
+            $controller = new FavoriController($db);
+            break;
+
+        default:
+            throw new RuntimeException('Contrôleur invalide.');
+    }
+
+    // Execution de la fonction
+    $controller->$action(...$arguments);
+
+} catch (DomainException $e) {
+
+    if (str_starts_with($path, '/api/')) {
+
+        jsonResponse([
+            'erreur' => $e->getMessage()
+        ], 400);
+
+        return;
+    }
+
+    http_response_code(400);
+
+    exit(e($e->getMessage()));
+
+} catch (Throwable $e) {
+
+    error_log($e->getMessage());
+
+    if (str_starts_with($path, '/api/')) {
+
+        jsonResponse([
+            'erreur' => 'Erreur serveur.'
+        ], 500);
+
+        return;
+    }
+
+    http_response_code(500);
+
+    exit('Erreur serveur. Vérifie la configuration et les journaux PHP.');
+}

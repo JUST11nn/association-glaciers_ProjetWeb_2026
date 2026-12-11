@@ -1,0 +1,68 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+
+<section class="panel">
+
+    <a href="{{ base }}/">← Retour aux crèmeries</a>
+
+    <h1>{{ cremerie.name }}</h1>
+
+    <p>
+        {{ cremerie.city_name }},
+        {{ cremerie.province_name }}
+    </p>
+
+    <div class="shop-gallery">
+
+        {% for image in images %}
+
+            <img src="{{ image.image_url }}"
+                 alt="{{ cremerie.name }} - Image {{ loop.index }}"
+                 loading="lazy"
+                 referrerpolicy="no-referrer">
+
+        {% else %}
+
+            <p>Aucune image disponible.</p>
+
+        {% endfor %}
+
+    </div>
+
+    <h2>À propos</h2>
+
+    <p>{{ cremerie.description }}</p>
+
+    <h2>Adresse</h2>
+
+    <p>{{ cremerie.address }}</p>
+
+    <p>{{ cremerie.city_name }},
+       {{ cremerie.postal_code }}</p>
+
+</section>
+
+<section class="panel">
+
+    <h2>Avis des clients</h2>
+
+    {% for review in reviews %}
+
+        <article>
+            <strong>{{ review.first_name }}</strong>
+
+            <p>Note : {{ review.rating }}/5</p>
+
+            <p>{{ review.comment }}</p>
+        </article>
+
+    {% else %}
+
+        <p>Aucun avis pour le moment.</p>
+
+    {% endfor %}
+
+</section>
+
+{% endblock %}

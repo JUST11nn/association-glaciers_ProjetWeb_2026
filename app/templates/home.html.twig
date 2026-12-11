@@ -1,0 +1,186 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+
+<section class="panel">
+
+    <h1>Découvrez les crèmeries du Canada</h1>
+
+    <p>Trouvez votre prochaine destination gourmande parmi les crèmeries locales.</p>
+
+</section>
+
+<section class="panel">
+
+    <h2>Rechercher une crèmerie</h2>
+
+    <form id="search-form" method="get" action="{{ base }}/">
+
+        <label>
+            Recherche
+            <input type="search"
+                   name="q"
+                   placeholder="Nom de la crèmerie..."
+                   maxlength="255"
+                   value="{{ filters.q }}">
+        </label>
+
+        <label>
+            Province
+
+            <select name="province_id" id="filter-province">
+
+                <option value="">Toutes les provinces</option>
+
+                {% for province in provinces %}
+
+                    <option value="{{ province.id }}"
+                        {% if filters.province_id == province.id %}selected{% endif %}>
+
+                        {{ province.name }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+        </label>
+
+        <label>
+            Ville
+
+            <select name="city_id" id="filter-city">
+
+                <option value="">Toutes les villes</option>
+
+                {% for city in cities %}
+
+                    <option value="{{ city.id }}"
+                            data-province="{{ city.province_id }}"
+                            {% if filters.city_id == city.id %}selected{% endif %}>
+
+                        {{ city.name }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+        </label>
+
+        <label>
+            Trier par
+
+            <select name="sort">
+
+                <option value="name"
+                    {% if filters.sort == 'name' %}selected{% endif %}>
+                    Ordre alphabétique A-Z
+                </option>
+
+                <option value="name_desc"
+                    {% if filters.sort == 'name_desc' %}selected{% endif %}>
+                    Ordre alphabétique Z-A
+                </option>
+
+            </select>
+        </label>
+
+        <button type="submit">Rechercher</button>
+
+       <a id="reset-filters" href="{{ base }}/">
+    Réinitialiser les filtres
+</a>
+
+    </form>
+
+</section>
+
+<h2>Nos crèmeries</h2>
+<p id="search-status" role="status" aria-live="polite"></p>
+
+<p id="favorite-status" role="status" aria-live="polite"></p>
+
+<section class="cremeries" id="shop-results"
+         data-can-favorite="{{ connected and role == 'customer' ? '1' : '0' }}"
+         data-connected="{{ connected ? '1' : '0' }}"
+         data-token="{{ jeton }}">
+
+    {% for cremerie in cremeries %}
+
+        <article class="panel">
+
+            {% if cremerie.image_url %}
+
+                <img src="{{ cremerie.image_url }}"
+                     alt="{{ cremerie.name }}"
+                     class="cremerie-image"
+                     loading="lazy"
+                     referrerpolicy="no-referrer">
+
+            {% endif %}
+
+            <h2>{{ cremerie.name }}</h2>
+
+            <p>{{ cremerie.city_name }}, {{ cremerie.province_name }}</p>
+
+            <p>{{ cremerie.address }}</p>
+
+            <p>{{ cremerie.description }}</p>
+
+            <a class="shop-link"
+               href="{{ base }}/shops/{{ cremerie.id }}">
+
+                Découvrir cette crèmerie →
+                {% if connected and role == 'customer' %}
+
+    {% set favorite = cremerie.id in favorite_ids %}
+
+    <form class="favorite-form"
+          method="post"
+          action="{{ base }}/api/favorites">
+
+        <input type="hidden" name="jeton" value="{{ jeton }}">
+
+        <input type="hidden" name="shop_id"
+               value="{{ cremerie.id }}">
+
+        <input type="hidden" name="action"
+               value="{{ favorite ? 'remove' : 'add' }}">
+
+        <button type="submit"
+                class="favorite-button"
+                aria-pressed="{{ favorite ? 'true' : 'false' }}">
+
+            {{ favorite ? '♥ Retirer des favoris' : '♡ Ajouter aux favoris' }}
+
+        </button>
+
+    </form>
+
+{% elseif not connected %}
+
+    <p>
+        <a href="{{ base }}/login">
+            Connecte-toi pour ajouter aux favoris
+        </a>
+    </p>
+
+{% endif %}
+
+            </a>
+
+        </article>
+
+    {% else %}
+
+        <p>Aucune crèmerie trouvée.</p>
+
+    {% endfor %}
+
+</section>
+
+<script src="{{ base }}/search.js" defer></script>
+<script src="{{ base }}/favorites.js" defer></script>
+
+{% endblock %}

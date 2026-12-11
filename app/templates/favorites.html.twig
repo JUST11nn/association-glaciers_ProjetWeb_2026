@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+
+<section class="panel">
+
+    <h1>Mes favoris</h1>
+
+    <p>Retrouve toutes tes crèmeries préférées.</p>
+
+    <a href="{{ base }}/">Retour à l'accueil</a>
+
+</section>
+<p id="favorite-status" role="status" aria-live="polite"></p>
+
+{% for cremerie in cremeries %}
+
+    <article class="panel">
+
+        {% if cremerie.image_url %}
+
+            <img src="{{ cremerie.image_url }}"
+                 alt="{{ cremerie.name }}"
+                 class="cremerie-image"
+                 referrerpolicy="no-referrer">
+
+        {% endif %}
+
+        <h2>{{ cremerie.name }}</h2>
+
+        <p>{{ cremerie.city_name }}, {{ cremerie.province_name }}</p>
+
+        <p>{{ cremerie.description }}</p>
+
+        <a href="{{ base }}/shops/{{ cremerie.id }}">
+            Voir la fiche
+        </a>
+
+        <form class="favorite-form"
+      method="post"
+      action="{{ base }}/api/favorites">
+
+            <input type="hidden" name="jeton" value="{{ jeton }}">
+
+            <input type="hidden" name="shop_id"
+                   value="{{ cremerie.id }}">
+
+            <input type="hidden" name="action" value="remove">
+
+            <input type="hidden" name="return_to" value="favorites">
+
+            <button type="submit">
+                Retirer des favoris
+            </button>
+
+        </form>
+
+    </article>
+
+{% else %}
+
+    <section class="panel">
+
+        <p>Tu n'as encore aucune crèmerie favorite.</p>
+
+        <a href="{{ base }}/">
+            Découvrir les crèmeries
+        </a>
+
+    </section>
+
+{% endfor %}
+<script src="{{ base }}/favorites.js" defer></script>
+{% endblock %}

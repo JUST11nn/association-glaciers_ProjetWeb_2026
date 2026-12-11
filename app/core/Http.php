@@ -11,6 +11,7 @@ function requireClient(): int { if (empty($_SESSION['user_id']) || ($_SESSION['r
 function jsonResponse(array $data,int $status=200): never { http_response_code($status); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE); exit; }
 function render(string $name,array $data=[]): void {
     $data += ['base'=>BASE_URL,'jeton'=>$_SESSION['jeton'],'connected'=>isset($_SESSION['user_id']),'message'=>$_SESSION['message']??'','error'=>'','values'=>[],'provinces'=>[],'cities'=>[]];
+    $data['role'] = $_SESSION['role'] ?? '';
     unset($_SESSION['message']);
     if (class_exists('Twig\\Environment')) {
         $twig=new Twig\Environment(new Twig\Loader\FilesystemLoader(dirname(__DIR__).'/templates'),['autoescape'=>'html']);

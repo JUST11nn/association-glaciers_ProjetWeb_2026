@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+
+<section class="panel">
+
+    <h1>Mes crèmeries</h1>
+
+    <p>Gère tes établissements depuis cette page.</p>
+
+    <a class="shop-link" href="{{ base }}/shops/create">
+        + Ajouter une crèmerie
+    </a>
+
+</section>
+
+{% for cremerie in cremeries %}
+
+    <article class="panel">
+
+        <h2>{{ cremerie.name }}</h2>
+
+        <p>{{ cremerie.city_name }}</p>
+
+        <p>{{ cremerie.address }}</p>
+
+        <p>{{ cremerie.description }}</p>
+
+        <a href="{{ base }}/shops/{{ cremerie.id }}">
+            Voir la fiche
+        </a>
+        <a class="shop-link"
+   href="{{ base }}/shops/{{ cremerie.id }}/edit">
+    Modifier
+</a>
+
+        <form method="post"
+              action="{{ base }}/shops/{{ cremerie.id }}/delete"
+              onsubmit="return confirm('Supprimer cette crèmerie ?');">
+
+            <input type="hidden" name="jeton" value="{{ jeton }}">
+
+            <button type="submit" class="delete-button">
+                Supprimer
+            </button>
+
+        </form>
+
+    </article>
+
+{% else %}
+
+    <p>Tu ne possèdes aucune crèmerie.</p>
+
+{% endfor %}
+
+{% endblock %}
