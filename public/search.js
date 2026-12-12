@@ -2,19 +2,22 @@
   const form = document.querySelector("#search-form");
   const results = document.querySelector("#shop-results");
   const status = document.querySelector("#search-status");
+  const pagination = document.querySelector("#pagination");
 
-  if (!form || !results || !status) return;
+  if (!form || !results || !status || !pagination) return;
 
   const province = form.querySelector("#filter-province");
   const city = form.querySelector("#filter-city");
   const search = form.elements.q;
 
-  const base = form.action;
+  const base = form.getAttribute("action");
+  const baseUrl = new URL(base, window.location.href);
   const cityOptions = Array.from(city.options);
 
   let timer;
   let request;
 
+  // Filtrer les villes selon la province
   function filterCities() {
     const selectedCity = city.value;
 
@@ -37,24 +40,22 @@
       : "";
   }
 
+  // Afficher les cremeries
   function displayStores(stores) {
     results.replaceChildren();
 
-    if (stores.length === 0) {
+    if (!stores.length) {
       const message = document.createElement("p");
-
       message.textContent = "Aucune crèmerie trouvée.";
-
       results.appendChild(message);
-
       return;
     }
 
     stores.forEach((store) => {
       const card = document.createElement("article");
-
       card.className = "panel";
 
+      // Image
       if (store.image_url) {
         try {
           const url = new URL(store.image_url);
@@ -76,15 +77,43 @@
 
             card.appendChild(img);
           }
-        } catch {
-          // URL invalide : aucune image affichee.
-        }
+        } catch {}
       }
 
+      // Nom
       const title = document.createElement("h2");
       title.textContent = store.name;
 
+      // Evaluations
+      const ratingBox = document.createElement("div");
+      ratingBox.className = "shop-rating";
+
+      const reviewCount = Number(store.review_count);
+      const average = Number(store.average_rating);
+
+      if (reviewCount > 0) {
+        const stars = document.createElement("span");
+        stars.className = "rating-stars";
+
+        const rounded = Math.max(0, Math.min(5, Math.round(average)));
+
+        stars.textContent = "★".repeat(rounded) + "☆".repeat(5 - rounded);
+
+        const score = document.createElement("strong");
+
+        score.textContent = average.toFixed(1).replace(".", ",") + "/5";
+
+        const count = document.createElement("span");
+        count.textContent = "(" + reviewCount + " avis)";
+
+        ratingBox.append(stars, score, count);
+      } else {
+        ratingBox.textContent = "Aucune évaluation";
+      }
+
+      // Informations
       const location = document.createElement("p");
+
       location.textContent = store.city_name + ", " + store.province_name;
 
       const address = document.createElement("p");
@@ -94,20 +123,28 @@
       description.textContent = store.description;
 
       const link = document.createElement("a");
-
       link.className = "shop-link";
 
-      link.href = new URL("shops/" + encodeURIComponent(store.id), base).href;
+      link.href = new URL(
+        "shops/" + encodeURIComponent(store.id),
+        baseUrl,
+      ).href;
 
       link.textContent = "Découvrir cette crèmerie →";
 
-      card.append(title, location, address, description, link);
+      card.append(title, ratingBox, location, address, description, link);
+
+      // Favoris
       if (results.dataset.canFavorite === "1") {
         const favoriteForm = document.createElement("form");
 
         favoriteForm.className = "favorite-form";
         favoriteForm.method = "POST";
-        favoriteForm.action = new URL("api/favorites", base).href;
+
+        favoriteForm.setAttribute(
+          "action",
+          new URL("api/favorites", baseUrl).href,
+        );
 
         const fields = {
           jeton: results.dataset.token,
@@ -141,7 +178,8 @@
       } else if (results.dataset.connected !== "1") {
         const login = document.createElement("a");
 
-        login.href = new URL("login", base).href;
+        login.href = new URL("login", baseUrl).href;
+
         login.textContent = "Connecte-toi pour ajouter aux favoris";
 
         card.appendChild(login);
@@ -151,7 +189,67 @@
     });
   }
 
-  async function loadStores(updateUrl = true) {
+  // Recuperer les filtres
+  function getParams(page = 1) {
+    const params = new URLSearchParams(new FormData(form));
+
+    for (const [key, value] of [...params]) {
+      if (value === "") {
+        params.delete(key);
+      }
+    }
+
+    params.set("page", String(page));
+
+    return params;
+  }
+
+  // Creer une adresse avec les filtres
+  function pageUrl(page) {
+    const url = new URL(baseUrl);
+    url.search = getParams(page).toString();
+    return url;
+  }
+
+  // Afficher les boutons de pagination
+  function displayPagination(info) {
+    pagination.replaceChildren();
+
+    function createLink(label, page, active = false) {
+      const link = document.createElement("a");
+
+      link.textContent = label;
+      link.href = pageUrl(page).href;
+      link.dataset.page = page;
+
+      if (active) {
+        link.className = "active-page";
+        link.setAttribute("aria-current", "page");
+      }
+
+      return link;
+    }
+
+    if (info.pages <= 1) return;
+
+    if (info.page > 1) {
+      pagination.appendChild(createLink("← Précédente", info.page - 1));
+    }
+
+    const first = Math.max(1, info.page - 2);
+    const last = Math.min(info.pages, info.page + 2);
+
+    for (let i = first; i <= last; i++) {
+      pagination.appendChild(createLink(String(i), i, i === info.page));
+    }
+
+    if (info.page < info.pages) {
+      pagination.appendChild(createLink("Suivante →", info.page + 1));
+    }
+  }
+
+  // Charger les resultats avec Fetch
+  async function loadStores(page = 1, updateUrl = true) {
     clearTimeout(timer);
 
     if (request) request.abort();
@@ -160,29 +258,17 @@
 
     const currentRequest = request;
 
-    const params = new URLSearchParams(new FormData(form));
-
-    for (const [key, value] of [...params]) {
-      if (value === "") params.delete(key);
-    }
-
-    const pageUrl = new URL(base);
-
-    pageUrl.search = params.toString();
-
-    if (updateUrl && pageUrl.href !== window.location.href) {
-      history.pushState({}, "", pageUrl);
-    }
-
-    const apiUrl = new URL("api/stores", base);
-
-    apiUrl.search = params.toString();
+    const apiUrl = new URL("api/stores", baseUrl);
+    apiUrl.search = getParams(page).toString();
 
     status.textContent = "Chargement...";
 
     try {
       const response = await fetch(apiUrl, {
         signal: currentRequest.signal,
+        headers: {
+          Accept: "application/json",
+        },
       });
 
       if (!response.ok) {
@@ -191,26 +277,33 @@
 
       const data = await response.json();
 
-      if (!Array.isArray(data.stores)) {
+      if (!Array.isArray(data.stores) || !data.pagination) {
         throw new Error("Réponse JSON invalide");
       }
 
       if (currentRequest !== request) return;
 
       displayStores(data.stores);
+      displayPagination(data.pagination);
 
-      status.textContent = data.stores.length + " crèmerie(s) trouvée(s).";
+      status.textContent = data.pagination.total + " crèmerie(s) trouvée(s).";
+
+      const url = pageUrl(data.pagination.page);
+
+      if (updateUrl && url.href !== window.location.href) {
+        history.pushState({}, "", url);
+      }
     } catch (error) {
       if (error.name === "AbortError" || currentRequest !== request) return;
 
-      status.textContent = "Impossible de charger les résultats. Réessaie.";
+      status.textContent = "Impossible de charger les résultats.";
     }
   }
 
+  // Recherche
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-
-    loadStores();
+    loadStores(1);
   });
 
   search.addEventListener("input", () => {
@@ -218,19 +311,38 @@
 
     if (request) request.abort();
 
-    timer = setTimeout(() => loadStores(), 300);
+    timer = setTimeout(() => loadStores(1), 300);
   });
 
+  // Filtres
   province.addEventListener("change", () => {
     filterCities();
-
-    loadStores();
+    loadStores(1);
   });
 
-  city.addEventListener("change", () => loadStores());
+  city.addEventListener("change", () => loadStores(1));
 
-  form.elements.sort.addEventListener("change", () => loadStores());
+  form.elements.sort.addEventListener("change", () => loadStores(1));
 
+  // Pagination
+  pagination.addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+
+    if (!link) return;
+
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+
+    event.preventDefault();
+
+    const url = new URL(link.href);
+
+    const page = Number(url.searchParams.get("page") || 1);
+
+    loadStores(page);
+  });
+
+  // Reinitialiser les filtres
   const resetLink = document.querySelector("#reset-filters");
 
   resetLink?.addEventListener("click", (event) => {
@@ -244,23 +356,22 @@
     city.value = "";
     form.elements.sort.value = "name";
 
-    loadStores();
+    loadStores(1);
   });
 
+  // Navigation precedente et suivante du navigateur
   window.addEventListener("popstate", () => {
     const params = new URLSearchParams(window.location.search);
 
     search.value = params.get("q") || "";
-
     province.value = params.get("province_id") || "";
 
     filterCities();
 
     city.value = params.get("city_id") || "";
-
     form.elements.sort.value = params.get("sort") || "name";
 
-    loadStores(false);
+    loadStores(Number(params.get("page") || 1), false);
   });
 
   filterCities();

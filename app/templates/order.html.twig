@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+
+<section class="panel">
+
+    <h1>Commande {{ commande.order_number }}</h1>
+
+    <p>
+        Date : {{ commande.created_at|date('d/m/Y') }}
+    </p>
+
+    <span class="order-status {{ commande.status }}">
+
+        {{ commande.status == 'paid' ? 'Payée' : 'Annulée' }}
+
+    </span>
+
+</section>
+
+<section class="panel">
+
+    <h2>Articles commandés</h2>
+
+    {% for article in articles %}
+
+        <article class="order-item">
+
+            <h3>{{ article.product_name }}</h3>
+
+            <p>Quantité : {{ article.quantity }}</p>
+
+            <p>
+                Prix unitaire :
+                {{ article.unit_price|number_format(2, ',', ' ') }} $
+            </p>
+
+            <strong>
+                Sous-total :
+                {{ article.subtotal|number_format(2, ',', ' ') }} $
+            </strong>
+
+        </article>
+
+    {% else %}
+
+        <p>Aucun article dans cette commande.</p>
+
+    {% endfor %}
+
+    <h2 class="order-total">
+
+        Total : {{ commande.total|number_format(2, ',', ' ') }} $
+
+    </h2>
+
+    <a class="shop-link"
+       href="{{ base }}/account/orders">
+
+        Retour à mes commandes
+
+    </a>
+
+</section>
+
+{% endblock %}

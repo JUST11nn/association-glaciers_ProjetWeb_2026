@@ -25,7 +25,9 @@ foreach ([
     'Utilisateur',
     'CompteClient',
     'Cremerie',
-    'Favori'
+    'Favori',
+    'Commande',
+'Avis'
 ] as $model) {
     require_once __DIR__.'/../app/models/'.$model.'.php';
 }
@@ -35,7 +37,9 @@ foreach ([
     'AccountController',
     'ApiController',
     'CremerieController',
-    'FavoriController'
+    'FavoriController',
+    'CommandeController',
+'AvisController'
 ] as $controller) {
     require_once __DIR__.'/../app/controllers/'.$controller.'.php';
 }
@@ -63,6 +67,11 @@ try {
 
     // Routes des Sprints 1 et 2
     $routes = [
+
+        // Publication des avis
+        '/api/reviews' => [
+            ['POST'], 'avis', 'create'
+        ],
 
         // Comptes utilisateurs
         '/register' => [
@@ -93,6 +102,10 @@ try {
         '/api/account/password/validate' => [
             ['POST'], 'api', 'password'
         ],
+        // Mes commandes
+'/account/orders' => [
+    ['GET'], 'commande', 'index'
+],
 
         // Page d'accueil
         '/' => [
@@ -156,6 +169,19 @@ try {
 
         $arguments = [(int)$matches[1]];
     }
+    // Details d'une commande
+if (preg_match(
+    '~^/account/orders/([1-9][0-9]*)$~',
+    $path,
+    $matches
+)) {
+
+    $routes[$path] = [
+        ['GET'], 'commande', 'show'
+    ];
+
+    $arguments = [(int)$matches[1]];
+}
 
     // Verification de la route
     if (!isset($routes[$path])) {
@@ -196,6 +222,8 @@ try {
     // Connexion a MySQL
     $db = Database::connect();
 
+    
+
     // Selection du controleur
     switch ($type) {
 
@@ -214,6 +242,14 @@ try {
         case 'favori':
             $controller = new FavoriController($db);
             break;
+
+        case 'commande':
+    $controller = new CommandeController($db);
+    break;
+
+    case 'avis':
+    $controller = new AvisController($db);
+    break;
 
         default:
             throw new RuntimeException('Contrôleur invalide.');

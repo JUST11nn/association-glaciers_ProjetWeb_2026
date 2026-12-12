@@ -73,17 +73,37 @@
 
             <select name="sort">
 
-                <option value="name"
-                    {% if filters.sort == 'name' %}selected{% endif %}>
-                    Ordre alphabétique A-Z
-                </option>
+    <option value="name"
+        {% if filters.sort == 'name' %}selected{% endif %}>
+        Ordre alphabétique A-Z
+    </option>
 
-                <option value="name_desc"
-                    {% if filters.sort == 'name_desc' %}selected{% endif %}>
-                    Ordre alphabétique Z-A
-                </option>
+    <option value="name_desc"
+        {% if filters.sort == 'name_desc' %}selected{% endif %}>
+        Ordre alphabétique Z-A
+    </option>
 
-            </select>
+    <option value="rating_desc"
+        {% if filters.sort == 'rating_desc' %}selected{% endif %}>
+        Meilleures évaluations
+    </option>
+
+    <option value="rating_asc"
+        {% if filters.sort == 'rating_asc' %}selected{% endif %}>
+        Évaluations les plus faibles
+    </option>
+
+    <option value="popular"
+        {% if filters.sort == 'popular' %}selected{% endif %}>
+        Les plus populaires
+    </option>
+
+    <option value="recent"
+        {% if filters.sort == 'recent' %}selected{% endif %}>
+        Nouveautés
+    </option>
+
+</select>
         </label>
 
         <button type="submit">Rechercher</button>
@@ -121,6 +141,31 @@
             {% endif %}
 
             <h2>{{ cremerie.name }}</h2>
+            <div class="shop-rating">
+
+    {% if cremerie.review_count > 0 %}
+
+        <span class="rating-stars">
+
+            {% for i in 1..5 %}
+                {{ i <= (cremerie.average_rating|round) ? '★' : '☆' }}
+            {% endfor %}
+
+        </span>
+
+        <strong>
+            {{ cremerie.average_rating|number_format(1, ',', ' ') }}/5
+        </strong>
+
+        ({{ cremerie.review_count }} avis)
+
+    {% else %}
+
+        <span>Aucune évaluation</span>
+
+    {% endif %}
+
+</div>
 
             <p>{{ cremerie.city_name }}, {{ cremerie.province_name }}</p>
 
@@ -179,8 +224,31 @@
     {% endfor %}
 
 </section>
+<nav id="pagination" aria-label="Pagination des résultats">
 
-<script src="{{ base }}/search.js" defer></script>
+    {% if pagination.page > 1 %}
+
+        <a href="{{ base }}/?{{ filters|merge({'page': pagination.page - 1})|url_encode }}">
+            ← Précédente
+        </a>
+
+    {% endif %}
+
+    <span>
+        Page {{ pagination.page }} sur {{ pagination.pages }}
+    </span>
+
+    {% if pagination.page < pagination.pages %}
+
+        <a href="{{ base }}/?{{ filters|merge({'page': pagination.page + 1})|url_encode }}">
+            Suivante →
+        </a>
+
+    {% endif %}
+
+</nav>
+
+<script src="{{ base }}/search.js?v=6" defer></script>
 <script src="{{ base }}/favorites.js" defer></script>
 
 {% endblock %}

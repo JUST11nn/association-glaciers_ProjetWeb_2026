@@ -8,11 +8,12 @@ final class CremerieController {
     private function filters(): array {
 
         $filters = [
-            'q' => '',
-            'province_id' => null,
-            'city_id' => null,
-            'sort' => 'name'
-        ];
+    'q' => '',
+    'province_id' => null,
+    'city_id' => null,
+    'sort' => 'name',
+    'page' => 1
+];
 
         foreach ($filters as $key => $default) {
 
@@ -36,7 +37,14 @@ final class CremerieController {
 
             } elseif ($key === 'sort') {
 
-                if (!in_array($value, ['name', 'name_desc'], true)) {
+                if (!in_array($value, [
+    'name',
+    'name_desc',
+    'rating_desc',
+    'rating_asc',
+    'popular',
+    'recent'
+], true)) {
                     throw new DomainException('Tri invalide.');
                 }
 
@@ -75,94 +83,148 @@ final class CremerieController {
             )
         );
     }
+    private function pagination(array $filters): array {
+
+    $model = new Cremerie($this->db);
+
+    $limit = 6;
+
+    $total = $model->countMatching($filters);
+
+    $pages = max(1, (int)ceil($total / $limit));
+
+    $page = min($pages, max(1, (int)$filters['page']));
+
+    return [
+        'page' => $page,
+        'pages' => $pages,
+        'total' => $total,
+        'limit' => $limit,
+        'offset' => ($page - 1) * $limit
+    ];
+}
 
     // Page d'accueil
     public function index(): void {
 
-        $model = new Cremerie($this->db);
-        $filters = $this->filters();
+    $model = new Cremerie($this->db);
+    $filters = $this->filters();
+    $pagination = $this->pagination($filters);
 
-        $provinces = (new Province($this->db))->all();
-        $cities = [];
+    $provinces = (new Province($this->db))->all();
+    $cities = [];
 
-        foreach ($provinces as $province) {
+    foreach ($provinces as $province) {
 
-            $villes = (new Ville($this->db))
-                ->byProvince((int)$province['id']);
+        $villes = (new Ville($this->db))
+            ->byProvince((int)$province['id']);
 
-            foreach ($villes as $ville) {
+        foreach ($villes as $ville) {
 
-                $ville['province_id'] = $province['id'];
-                $cities[] = $ville;
-            }
+            $ville['province_id'] = $province['id'];
+            $cities[] = $ville;
         }
-
-        render('home', [
-            'cremeries' => $model->all($filters),
-            'filters' => $filters,
-            'provinces' => $provinces,
-            'cities' => $cities,
-            'favorite_ids' => $this->favoriteIds()
-        ]);
     }
 
-    // API JSON des cremeries et des favoris
-    public function stores(): void {
+    render('home', [
+        'cremeries' => $model->all(
+            $filters,
+            $pagination['limit'],
+            $pagination['offset']
+        ),
+        'filters' => $filters,
+        'provinces' => $provinces,
+        'cities' => $cities,
+        'favorite_ids' => $this->favoriteIds(),
+        'pagination' => $pagination
+    ]);
+}
 
-        $model = new Cremerie($this->db);
-        $favorites = $this->favoriteIds();
+public function stores(): void {
 
-        $stores = $model->all($this->filters());
+    $model = new Cremerie($this->db);
+    $favorites = $this->favoriteIds();
 
-        foreach ($stores as &$store) {
+    $filters = $this->filters();
+    $pagination = $this->pagination($filters);
 
-            $store = array_intersect_key(
-                $store,
-                array_flip([
-                    'id',
-                    'name',
-                    'description',
-                    'address',
-                    'city_name',
-                    'province_name',
-                    'image_url'
-                ])
-            );
+    $stores = $model->all(
+        $filters,
+        $pagination['limit'],
+        $pagination['offset']
+    );
 
-            $store['is_favorite'] = in_array(
-                (int)$store['id'],
-                $favorites,
-                true
-            );
-        }
+    foreach ($stores as &$store) {
 
-        unset($store);
+        $store = array_intersect_key(
+            $store,
+            array_flip([
+                'id',
+                'name',
+                'description',
+                'address',
+                'city_name',
+                'province_name',
+                'image_url',
+                'average_rating',
+                'review_count'
+            ])
+        );
 
-        header('Cache-Control: private, no-store');
-
-        jsonResponse([
-            'stores' => $stores
-        ]);
+        $store['is_favorite'] = in_array(
+            (int)$store['id'],
+            $favorites,
+            true
+        );
     }
+
+    unset($store);
+
+    header('Cache-Control: private, no-store');
+
+    jsonResponse([
+        'stores' => $stores,
+        'pagination' => $pagination
+    ]);
+}
 
     // Fiche detaillee d'une cremerie
     public function show(int $id): void {
 
-        $model = new Cremerie($this->db);
-        $cremerie = $model->find($id);
+    $model = new Cremerie($this->db);
 
-        if (!$cremerie) {
+    $cremerie = $model->find($id);
 
-            http_response_code(404);
-            exit('Crèmerie introuvable.');
-        }
+    if (!$cremerie) {
 
-        render('shop', [
-            'cremerie' => $cremerie,
-            'images' => $model->images($id),
-            'reviews' => $model->reviews($id)
-        ]);
+        http_response_code(404);
+
+        exit('Crèmerie introuvable.');
     }
+
+    $userId = (int)($_SESSION['user_id'] ?? 0);
+
+    $canReview = $userId > 0
+        && ($_SESSION['role'] ?? '') === 'customer';
+
+    $hasReview = $canReview
+        && (new Avis($this->db))->exists($userId, $id);
+
+    $reviews = $model->reviews($id);
+
+    $average = count($reviews) > 0
+        ? array_sum(array_column($reviews, 'rating')) / count($reviews)
+        : 0;
+
+    render('shop', [
+        'cremerie' => $cremerie,
+        'images' => $model->images($id),
+        'reviews' => $reviews,
+        'average' => $average,
+        'can_review' => $canReview,
+        'has_review' => $hasReview
+    ]);
+}
 
     // Verification des permissions administrateur
     private function adminId(): int {
