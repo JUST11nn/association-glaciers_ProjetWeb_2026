@@ -1,0 +1,165 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+
+<section class="panel">
+
+    <a href="{{ base }}/">← Retour à l'accueil</a>
+
+    <h1>{{ cremerie.name }}</h1>
+
+    <p>{{ cremerie.city_name }}, {{ cremerie.province_name }}</p>
+
+    <p>{{ cremerie.address }}</p>
+
+    <p>{{ cremerie.postal_code }}</p>
+
+    <p>{{ cremerie.description }}</p>
+
+    <div class="shop-gallery">
+
+        {% for image in images %}
+
+            <img src="{{ image.image_url }}"
+                 alt="{{ cremerie.name }} - Photo {{ loop.index }}"
+                 class="cremerie-image"
+                 loading="lazy"
+                 referrerpolicy="no-referrer">
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+<section class="panel">
+
+    <h2>Évaluations des clients</h2>
+
+    <h3 id="review-average" class="review-stars">
+
+        {% if reviews|length > 0 %}
+
+            ★ {{ average|number_format(1, ',', ' ') }}/5
+            ({{ reviews|length }} avis)
+
+        {% else %}
+
+            Aucune évaluation
+
+        {% endif %}
+
+    </h3>
+
+    <div id="review-list">
+
+        {% for review in reviews %}
+
+            <article class="review-card"
+                     data-rating="{{ review.rating }}">
+
+                <strong>{{ review.first_name }}</strong>
+
+                <p class="review-stars">
+
+                    {% for i in 1..5 %}
+                        {{ i <= review.rating ? '★' : '☆' }}
+                    {% endfor %}
+
+                </p>
+
+                <p>{{ review.comment }}</p>
+
+                <small>
+                    {{ review.created_at|date('d/m/Y') }}
+                </small>
+
+            </article>
+
+        {% else %}
+
+            <p id="no-reviews">
+                Aucun avis pour le moment.
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% if can_review and not has_review %}
+
+    <section class="panel" id="review-form-panel">
+
+        <h2>Donner mon avis</h2>
+
+        <form id="review-form"
+              method="post"
+              action="{{ base }}/api/reviews">
+
+            <input type="hidden" name="jeton"
+                   value="{{ jeton }}">
+
+            <input type="hidden" name="shop_id"
+                   value="{{ cremerie.id }}">
+
+            <label>
+                Ma note
+
+                <select name="rating" required>
+
+                    <option value="">Choisir une note</option>
+                    <option value="5">★★★★★ Excellent</option>
+                    <option value="4">★★★★☆ Très bien</option>
+                    <option value="3">★★★☆☆ Bien</option>
+                    <option value="2">★★☆☆☆ Moyen</option>
+                    <option value="1">★☆☆☆☆ Décevant</option>
+
+                </select>
+
+            </label>
+
+            <label>
+                Mon commentaire
+
+                <textarea name="comment"
+                          required
+                          maxlength="1000"
+                          placeholder="Partage ton expérience..."></textarea>
+
+            </label>
+
+            <button type="submit">
+                Publier mon avis
+            </button>
+
+        </form>
+
+    </section>
+
+{% elseif has_review %}
+
+    <section class="panel">
+
+        <p>Tu as déjà donné ton avis sur cette crèmerie.</p>
+
+    </section>
+
+{% elseif not connected %}
+
+    <section class="panel">
+
+        <a href="{{ base }}/login">
+            Connecte-toi pour publier un avis.
+        </a>
+
+    </section>
+
+{% endif %}
+
+<p id="review-status" role="status" aria-live="polite"></p>
+
+<script src="{{ base }}/reviews.js" defer></script>
+
+{% endblock %}

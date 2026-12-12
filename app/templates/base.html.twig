@@ -1,1 +1,134 @@
-<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Les Glaciers | Mon compte</title><link rel="stylesheet" href="{{ base }}/style.css"></head><body data-base="{{ base }}"><header><nav><a class="brand" href="{{ base }}/">Les Glaciers</a><div>{% if connected %}<a href="{{ base }}/account">Mon profil</a><form class="inline" method="post" action="{{ base }}/logout"><input type="hidden" name="jeton" value="{{ jeton }}"><button>Déconnexion</button></form>{% else %}<a href="{{ base }}/register">Inscription</a><a href="{{ base }}/login">Connexion</a>{% endif %}</div></nav></header><main>{% if message %}<p class="message" role="status">{{ message }}</p>{% endif %}{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}{% block content %}{% endblock %}</main><footer>Association des glaciers et des glacières du Canada</footer><script src="{{ base }}/account.js" defer></script></body></html>
+<!DOCTYPE html>
+<html lang="fr-CA">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Les Glaciers du Canada</title>
+
+    <link rel="stylesheet" href="{{ base }}/style.css?v=6">
+
+<script src="{{ base }}/theme.js?v=3"></script>
+
+</head>
+
+<body data-base="{{ base }}">
+
+    <header>
+
+        <nav>
+
+            <a class="brand" href="{{ base }}/">
+                Les Glaciers
+            </a>
+
+            <div>
+
+                {% if connected %}
+
+                    {% if role == 'admin' %}
+
+                        <a href="{{ base }}/shops/create">
+                            Ajouter une crèmerie
+                        </a>
+
+                        <a href="{{ base }}/shops/owned">
+                            Mes crèmeries
+                        </a>
+
+                    {% else %}
+
+                        <a href="{{ base }}/account">
+                            Mon profil
+                        </a>
+
+                        <a href="{{ base }}/shops/favorites">
+                            Mes favoris
+                        </a>
+
+                        <a href="{{ base }}/account/orders">
+                            Mes commandes
+                        </a>
+
+                    {% endif %}
+
+                    <form class="inline"
+                          method="post"
+                          action="{{ base }}/logout">
+
+                        <input type="hidden"
+                               name="jeton"
+                               value="{{ jeton }}">
+
+                        <button type="submit">
+                            Déconnexion
+                        </button>
+
+                    </form>
+
+                {% else %}
+
+                    <a href="{{ base }}/register">
+                        Inscription
+                    </a>
+
+                    <a href="{{ base }}/login">
+                        Connexion
+                    </a>
+
+                {% endif %}
+
+                <button type="button"
+                        id="theme-toggle"
+                        aria-label="Activer ou désactiver le mode sombre"
+                        aria-pressed="false">
+
+                    ☾ Mode sombre
+
+                </button>
+
+            </div>
+
+        </nav>
+
+    </header>
+
+    <main>
+
+        {% if message %}
+
+            <p class="message" role="status">
+                {{ message }}
+            </p>
+
+        {% endif %}
+
+        {% if error %}
+
+            <p class="error" role="alert">
+                {{ error }}
+            </p>
+
+        {% endif %}
+
+        {% block content %}
+
+        {% endblock %}
+
+    </main>
+
+    <footer>
+
+        Association des glaciers et des glacières du Canada
+
+    </footer>
+
+    <script src="{{ base }}/account.js" defer></script>
+
+</body>
+
+</html>

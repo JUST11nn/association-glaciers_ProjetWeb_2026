@@ -1,0 +1,100 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+
+<section class="panel">
+
+    <h1>{{ editing ? 'Modifier une crèmerie' : 'Ajouter une crèmerie' }}</h1>
+
+    <form method="post"
+      action="{{ base }}{{ editing ? '/shops/' ~ shop_id ~ '/edit' : '/shops/create' }}">
+
+        <input type="hidden" name="jeton" value="{{ jeton }}">
+
+        <label>
+            Nom de la crèmerie
+            <input type="text" name="name"
+                   value="{{ values.name|default('') }}"
+                   maxlength="150" required>
+        </label>
+
+        <label>
+            Description
+            <textarea name="description" maxlength="5000"
+                      required>{{ values.description|default('') }}</textarea>
+        </label>
+
+        <label>
+            Adresse
+            <input type="text" name="address"
+                   value="{{ values.address|default('') }}"
+                   maxlength="255" required>
+        </label>
+
+        <label>
+            Code postal
+            <input type="text" name="postal_code"
+                   value="{{ values.postal_code|default('') }}"
+                   maxlength="7" required>
+        </label>
+
+        {% include 'location.html.twig' %}
+
+        <h2>Images de la crèmerie</h2>
+
+        <p>Ajoute entre une et trois URL d'images.</p>
+
+        <div id="images-container">
+
+            {% for image in values.images|default(['']) %}
+
+                <div class="image-field">
+
+                    <label>
+                        URL de l'image
+
+                        <input type="url"
+                               name="images[]"
+                               value="{{ image }}"
+                               maxlength="2048"
+                               placeholder="https://..."
+                               {% if loop.first %}required{% endif %}>
+                    </label>
+
+                    <img class="image-preview"
+                         alt="Aperçu de l'image"
+                         width="180"
+                         referrerpolicy="no-referrer"
+                         hidden>
+
+                    <p class="image-status" role="status"></p>
+
+                    <button type="button"
+                            class="remove-image"
+                            hidden>
+                        Retirer cette image
+                    </button>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <button type="button" id="add-image" hidden>
+            + Ajouter une image
+        </button>
+
+        <button type="submit">
+    {{ editing ? 'Enregistrer les modifications' : 'Ajouter la crèmerie' }}
+</button>
+
+        <a href="{{ base }}/">Annuler</a>
+
+    </form>
+
+</section>
+
+<script src="{{ base }}/shops.js" defer></script>
+
+{% endblock %}

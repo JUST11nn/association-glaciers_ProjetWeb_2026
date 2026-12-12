@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+
+<section class="panel">
+
+    <h1>Mes commandes</h1>
+
+    <p>Consulte ton historique de commandes.</p>
+
+    <a href="{{ base }}/account">
+        Retour à mon profil
+    </a>
+
+</section>
+
+{% for commande in commandes %}
+
+    <article class="panel order-card">
+
+        <h2>{{ commande.order_number }}</h2>
+
+        <p>
+            Date : {{ commande.created_at|date('d/m/Y') }}
+        </p>
+
+        <span class="order-status {{ commande.status }}">
+
+            {{ commande.status == 'paid' ? 'Payée' : 'Annulée' }}
+
+        </span>
+
+        <h3>
+            Total : {{ commande.total|number_format(2, ',', ' ') }} $
+        </h3>
+
+        <a class="shop-link"
+           href="{{ base }}/account/orders/{{ commande.id }}">
+
+            Voir les détails →
+
+        </a>
+
+    </article>
+
+{% else %}
+
+    <section class="panel">
+
+        <p>Tu n'as encore aucune commande.</p>
+
+        <a href="{{ base }}/">
+            Découvrir les crèmeries
+        </a>
+
+    </section>
+
+{% endfor %}
+
+{% endblock %}
