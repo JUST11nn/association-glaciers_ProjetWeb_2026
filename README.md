@@ -282,3 +282,5 @@ Le déploiement et la validation en ligne du Sprint 3 constituent les dernières
 - Maquettes graphiques : Figma.
 - Images de démonstration : Pexels.
 - Itinéraires : Google Maps.
+
+Le Sprint 3 a été déployé sur InfinityFree. La géolocalisation, le téléversement des images et les fonctionnalités du compte client ont été testés en ligne.
