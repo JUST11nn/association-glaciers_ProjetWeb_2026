@@ -3,11 +3,9 @@
 {% block content %}
 
 <section class="panel">
-
     <h1>Découvrez les crèmeries du Canada</h1>
 
     <p>Trouvez votre prochaine destination gourmande parmi les crèmeries locales.</p>
-
 </section>
 
 <section class="panel">
@@ -36,9 +34,7 @@
 
                     <option value="{{ province.id }}"
                         {% if filters.province_id == province.id %}selected{% endif %}>
-
                         {{ province.name }}
-
                     </option>
 
                 {% endfor %}
@@ -58,9 +54,7 @@
                     <option value="{{ city.id }}"
                             data-province="{{ city.province_id }}"
                             {% if filters.city_id == city.id %}selected{% endif %}>
-
                         {{ city.name }}
-
                     </option>
 
                 {% endfor %}
@@ -73,50 +67,51 @@
 
             <select name="sort">
 
-    <option value="name"
-        {% if filters.sort == 'name' %}selected{% endif %}>
-        Ordre alphabétique A-Z
-    </option>
+                <option value="name"
+                    {% if filters.sort == 'name' %}selected{% endif %}>
+                    Ordre alphabétique A-Z
+                </option>
 
-    <option value="name_desc"
-        {% if filters.sort == 'name_desc' %}selected{% endif %}>
-        Ordre alphabétique Z-A
-    </option>
+                <option value="name_desc"
+                    {% if filters.sort == 'name_desc' %}selected{% endif %}>
+                    Ordre alphabétique Z-A
+                </option>
 
-    <option value="rating_desc"
-        {% if filters.sort == 'rating_desc' %}selected{% endif %}>
-        Meilleures évaluations
-    </option>
+                <option value="rating_desc"
+                    {% if filters.sort == 'rating_desc' %}selected{% endif %}>
+                    Meilleures évaluations
+                </option>
 
-    <option value="rating_asc"
-        {% if filters.sort == 'rating_asc' %}selected{% endif %}>
-        Évaluations les plus faibles
-    </option>
+                <option value="rating_asc"
+                    {% if filters.sort == 'rating_asc' %}selected{% endif %}>
+                    Évaluations les plus faibles
+                </option>
 
-    <option value="popular"
-        {% if filters.sort == 'popular' %}selected{% endif %}>
-        Les plus populaires
-    </option>
+                <option value="popular"
+                    {% if filters.sort == 'popular' %}selected{% endif %}>
+                    Les plus populaires
+                </option>
 
-    <option value="recent"
-        {% if filters.sort == 'recent' %}selected{% endif %}>
-        Nouveautés
-    </option>
+                <option value="recent"
+                    {% if filters.sort == 'recent' %}selected{% endif %}>
+                    Nouveautés
+                </option>
 
-</select>
+            </select>
         </label>
 
         <button type="submit">Rechercher</button>
 
-       <a id="reset-filters" href="{{ base }}/">
-    Réinitialiser les filtres
-</a>
+        <a id="reset-filters" href="{{ base }}/">
+            Réinitialiser les filtres
+        </a>
 
     </form>
 
 </section>
 
 <h2>Nos crèmeries</h2>
+
 <p id="search-status" role="status" aria-live="polite"></p>
 
 <p id="favorite-status" role="status" aria-live="polite"></p>
@@ -141,31 +136,32 @@
             {% endif %}
 
             <h2>{{ cremerie.name }}</h2>
+
             <div class="shop-rating">
 
-    {% if cremerie.review_count > 0 %}
+                {% if cremerie.review_count > 0 %}
 
-        <span class="rating-stars">
+                    <span class="rating-stars">
 
-            {% for i in 1..5 %}
-                {{ i <= (cremerie.average_rating|round) ? '★' : '☆' }}
-            {% endfor %}
+                        {% for i in 1..5 %}
+                            {{ i <= (cremerie.average_rating|round) ? '★' : '☆' }}
+                        {% endfor %}
 
-        </span>
+                    </span>
 
-        <strong>
-            {{ cremerie.average_rating|number_format(1, ',', ' ') }}/5
-        </strong>
+                    <strong>
+                        {{ cremerie.average_rating|number_format(1, ',', ' ') }}/5
+                    </strong>
 
-        ({{ cremerie.review_count }} avis)
+                    ({{ cremerie.review_count }} avis)
 
-    {% else %}
+                {% else %}
 
-        <span>Aucune évaluation</span>
+                    <span>Aucune évaluation</span>
 
-    {% endif %}
+                {% endif %}
 
-</div>
+            </div>
 
             <p>{{ cremerie.city_name }}, {{ cremerie.province_name }}</p>
 
@@ -177,43 +173,48 @@
                href="{{ base }}/shops/{{ cremerie.id }}">
 
                 Découvrir cette crèmerie →
-                {% if connected and role == 'customer' %}
-
-    {% set favorite = cremerie.id in favorite_ids %}
-
-    <form class="favorite-form"
-          method="post"
-          action="{{ base }}/api/favorites">
-
-        <input type="hidden" name="jeton" value="{{ jeton }}">
-
-        <input type="hidden" name="shop_id"
-               value="{{ cremerie.id }}">
-
-        <input type="hidden" name="action"
-               value="{{ favorite ? 'remove' : 'add' }}">
-
-        <button type="submit"
-                class="favorite-button"
-                aria-pressed="{{ favorite ? 'true' : 'false' }}">
-
-            {{ favorite ? '♥ Retirer des favoris' : '♡ Ajouter aux favoris' }}
-
-        </button>
-
-    </form>
-
-{% elseif not connected %}
-
-    <p>
-        <a href="{{ base }}/login">
-            Connecte-toi pour ajouter aux favoris
-        </a>
-    </p>
-
-{% endif %}
 
             </a>
+
+            {% if connected and role == 'customer' %}
+
+                {% set favorite = cremerie.id in favorite_ids %}
+
+                <form class="favorite-form"
+                      method="post"
+                      action="{{ base }}/api/favorites">
+
+                    <input type="hidden"
+                           name="jeton"
+                           value="{{ jeton }}">
+
+                    <input type="hidden"
+                           name="shop_id"
+                           value="{{ cremerie.id }}">
+
+                    <input type="hidden"
+                           name="action"
+                           value="{{ favorite ? 'remove' : 'add' }}">
+
+                    <button type="submit"
+                            class="favorite-button"
+                            aria-pressed="{{ favorite ? 'true' : 'false' }}">
+
+                        {{ favorite ? '♥ Retirer des favoris' : '♡ Ajouter aux favoris' }}
+
+                    </button>
+
+                </form>
+
+            {% elseif not connected %}
+
+                <p>
+                    <a href="{{ base }}/login">
+                        Connecte-toi pour ajouter aux favoris
+                    </a>
+                </p>
+
+            {% endif %}
 
         </article>
 
@@ -224,6 +225,7 @@
     {% endfor %}
 
 </section>
+
 <nav id="pagination" aria-label="Pagination des résultats">
 
     {% if pagination.page > 1 %}
@@ -248,7 +250,7 @@
 
 </nav>
 
-<script src="{{ base }}/search.js?v=6" defer></script>
+<script src="{{ base }}/search.js?v=7" defer></script>
 <script src="{{ base }}/favorites.js" defer></script>
 
 {% endblock %}
