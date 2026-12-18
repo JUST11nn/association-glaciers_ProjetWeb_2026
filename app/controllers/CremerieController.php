@@ -7,65 +7,108 @@ final class CremerieController {
     // Recherche, filtres et tri
     private function filters(): array {
 
-        $filters = [
-    'q' => '',
-    'province_id' => null,
-    'city_id' => null,
-    'sort' => 'name',
-    'page' => 1
-];
+    $filters = [
+        'q' => '',
+        'province_id' => null,
+        'city_id' => null,
+        'sort' => 'name',
+        'page' => 1
+    ];
 
-        foreach ($filters as $key => $default) {
+    foreach ($filters as $key => $default) {
 
-            if (!isset($_GET[$key])) {
-                continue;
-            }
-
-            if (!is_string($_GET[$key])) {
-                throw new DomainException('Paramètre invalide.');
-            }
-
-            $value = trim($_GET[$key]);
-
-            if ($key === 'q') {
-
-                if (strlen($value) > 255) {
-                    throw new DomainException('Recherche trop longue.');
-                }
-
-                $filters[$key] = $value;
-
-            } elseif ($key === 'sort') {
-
-                if (!in_array($value, [
-    'name',
-    'name_desc',
-    'rating_desc',
-    'rating_asc',
-    'popular',
-    'recent'
-], true)) {
-                    throw new DomainException('Tri invalide.');
-                }
-
-                $filters[$key] = $value;
-
-            } elseif ($value !== '') {
-
-                $id = filter_var($value, FILTER_VALIDATE_INT, [
-                    'options' => ['min_range' => 1]
-                ]);
-
-                if ($id === false) {
-                    throw new DomainException('Identifiant invalide.');
-                }
-
-                $filters[$key] = $id;
-            }
+        if (!isset($_GET[$key])) {
+            continue;
         }
 
-        return $filters;
+        if (!is_string($_GET[$key])) {
+            throw new DomainException('Paramètre invalide.');
+        }
+
+        $value = trim($_GET[$key]);
+
+        if ($key === 'q') {
+
+            if (strlen($value) > 255) {
+                throw new DomainException('Recherche trop longue.');
+            }
+
+            $filters[$key] = $value;
+
+        } elseif ($key === 'sort') {
+
+            if (!in_array($value, [
+                'name',
+                'name_desc',
+                'rating_desc',
+                'rating_asc',
+                'popular',
+                'recent',
+                'proximity'
+            ], true)) {
+                throw new DomainException('Tri invalide.');
+            }
+
+            $filters[$key] = $value;
+
+        } elseif ($value !== '') {
+
+            $id = filter_var($value, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1]
+            ]);
+
+            if ($id === false) {
+                throw new DomainException('Identifiant invalide.');
+            }
+
+            $filters[$key] = $id;
+        }
     }
+
+    // Validation des coordonnées GPS
+    if ($filters['sort'] === 'proximity') {
+
+        $latitude = $_GET['latitude'] ?? '';
+        $longitude = $_GET['longitude'] ?? '';
+
+        if ($latitude === '' && $longitude === '') {
+            $filters['sort'] = 'name';
+            return $filters;
+        }
+
+        if (!is_string($latitude) || !is_string($longitude)) {
+            throw new DomainException('Coordonnées invalides.');
+        }
+
+        $latitude = filter_var(
+            $latitude,
+            FILTER_VALIDATE_FLOAT
+        );
+
+        $longitude = filter_var(
+            $longitude,
+            FILTER_VALIDATE_FLOAT
+        );
+
+        if (
+            $latitude === false
+            || $longitude === false
+            || !is_finite($latitude)
+            || !is_finite($longitude)
+            || $latitude < -90
+            || $latitude > 90
+            || $longitude < -180
+            || $longitude > 180
+        ) {
+            throw new DomainException('Coordonnées GPS invalides.');
+        }
+
+        $filters['latitude'] = $latitude;
+        $filters['longitude'] = $longitude;
+    }
+
+    return $filters;
+}
 
     // Recuperer les favoris du client connecte
     private function favoriteIds(): array {
@@ -167,7 +210,8 @@ public function stores(): void {
                 'province_name',
                 'image_url',
                 'average_rating',
-                'review_count'
+                'review_count',
+                'distance_km'
             ])
         );
 
@@ -336,231 +380,291 @@ public function stores(): void {
     // Formulaire commun pour l'ajout et la modification
         private function shopForm(?int $id): void {
 
-        $ownerId = $this->adminId();
-        $model = new Cremerie($this->db);
+    $ownerId = $this->adminId();
+    $model = new Cremerie($this->db);
 
-        $values = [];
-        $error = '';
-        $existingImages = [];
-        $uploaded = [];
+    $values = [];
+    $error = '';
+    $existingImages = [];
+    $uploaded = [];
 
-        if ($id !== null) {
+    if ($id !== null) {
 
-            $values = $model->find($id);
+        $values = $model->find($id);
 
-            if (!$values || (int)$values['owner_id'] !== $ownerId) {
-                http_response_code(404);
-                exit('Crèmerie introuvable ou non autorisée.');
-            }
-
-            $query = $this->db->prepare(
-                "SELECT province_id FROM cities WHERE id = ?"
-            );
-
-            $query->execute([$values['city_id']]);
-
-            $values['province_id'] = $query->fetchColumn();
-
-            $existingImages = array_column(
-                $model->images($id),
-                'image_url'
-            );
+        if (!$values || (int)$values['owner_id'] !== $ownerId) {
+            http_response_code(404);
+            exit('Crèmerie introuvable ou non autorisée.');
         }
 
-        $values['images'] = $existingImages;
+        $query = $this->db->prepare(
+            "SELECT province_id FROM cities WHERE id = ?"
+        );
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $query->execute([$values['city_id']]);
 
-            foreach ([
-                'name',
-                'description',
-                'address',
-                'postal_code',
-                'province_id',
-                'city_id'
-            ] as $key) {
-                $values[$key] = trim(post($key));
-            }
+        $values['province_id'] = $query->fetchColumn();
 
-            try {
+        $existingImages = array_column(
+            $model->images($id),
+            'image_url'
+        );
+    }
 
-                csrf();
+    $values['images'] = $existingImages;
 
-                if (!isset($_POST['refresh_cities'])) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-                    if ($values['name'] === ''
-                        || $values['description'] === ''
-                        || $values['address'] === '') {
+        foreach ([
+            'name',
+            'description',
+            'address',
+            'postal_code',
+            'province_id',
+            'city_id',
+            'latitude',
+            'longitude'
+        ] as $key) {
+
+            $values[$key] = trim(post($key));
+        }
+
+        try {
+
+            csrf();
+
+            if (!isset($_POST['refresh_cities'])) {
+
+                // Validation des coordonnées GPS
+                if (
+                    !is_string($_POST['latitude'] ?? '')
+                    || !is_string($_POST['longitude'] ?? '')
+                ) {
+                    throw new DomainException(
+                        'Coordonnées GPS invalides.'
+                    );
+                }
+
+                if (
+                    $values['latitude'] === ''
+                    && $values['longitude'] === ''
+                ) {
+
+                    $values['latitude'] = null;
+                    $values['longitude'] = null;
+
+                } else {
+
+                    $latitude = filter_var(
+                        $values['latitude'],
+                        FILTER_VALIDATE_FLOAT
+                    );
+
+                    $longitude = filter_var(
+                        $values['longitude'],
+                        FILTER_VALIDATE_FLOAT
+                    );
+
+                    if (
+                        $latitude === false
+                        || $longitude === false
+                        || !is_finite($latitude)
+                        || !is_finite($longitude)
+                        || $latitude < -90
+                        || $latitude > 90
+                        || $longitude < -180
+                        || $longitude > 180
+                    ) {
 
                         throw new DomainException(
-                            'Remplis tous les champs obligatoires.'
+                            'Renseigne une latitude et une longitude valides.'
                         );
                     }
 
-                    if (length($values['name']) > 150
-                        || length($values['address']) > 255
-                        || length($values['description']) > 5000) {
+                    $values['latitude'] = round($latitude, 6);
+                    $values['longitude'] = round($longitude, 6);
+                }
 
-                        throw new DomainException('Texte trop long.');
-                    }
+                // Vérification des champs obligatoires
+                if (
+                    $values['name'] === ''
+                    || $values['description'] === ''
+                    || $values['address'] === ''
+                ) {
 
-                    if (!preg_match(
-                        '/^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i',
-                        $values['postal_code']
-                    )) {
-                        throw new DomainException(
-                            'Code postal invalide.'
-                        );
-                    }
+                    throw new DomainException(
+                        'Remplis tous les champs obligatoires.'
+                    );
+                }
 
-                    $province = positiveId($values['province_id']);
-                    $city = positiveId($values['city_id']);
+                if (
+                    length($values['name']) > 150
+                    || length($values['address']) > 255
+                    || length($values['description']) > 5000
+                ) {
 
-                    if (!$province || !$city
-                        || !(new Ville($this->db))->belongsTo(
-                            $city,
-                            $province
-                        )) {
+                    throw new DomainException('Texte trop long.');
+                }
 
-                        throw new DomainException(
-                            'Choisis une ville valide.'
-                        );
-                    }
+                // Validation du code postal
+                if (!preg_match(
+                    '/^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i',
+                    $values['postal_code']
+                )) {
 
-                    // Gestion des images
+                    throw new DomainException('Code postal invalide.');
+                }
 
-                    $files = $_FILES['images'] ?? [];
-                    $errors = $files['error'] ?? [];
-                    $temporary = $files['tmp_name'] ?? [];
+                // Validation de la province et de la ville
+                $province = positiveId($values['province_id']);
+                $city = positiveId($values['city_id']);
 
-                    $keep = $_POST['existing_images'] ?? [];
+                if (
+                    !$province || !$city
+                    || !(new Ville($this->db))->belongsTo(
+                        $city,
+                        $province
+                    )
+                ) {
 
-                    if (!is_array($errors)
-                        || !is_array($temporary)
-                        || !is_array($keep)
-                        || !array_is_list($errors)
-                        || !array_is_list($temporary)
-                        || !array_is_list($keep)
-                        || count($errors) > 3
-                        || count($errors) !== count($keep)
-                        || count($errors) !== count($temporary)) {
+                    throw new DomainException(
+                        'Choisis une ville valide.'
+                    );
+                }
 
-                        throw new DomainException(
-                            'Sélection d’images invalide.'
-                        );
-                    }
+                // Gestion des images
+                $files = $_FILES['images'] ?? [];
+                $errors = $files['error'] ?? [];
+                $temporary = $files['tmp_name'] ?? [];
 
-                    $images = [];
+                $keep = $_POST['existing_images'] ?? [];
 
-                    foreach ($errors as $index => $uploadError) {
+                if (
+                    !is_array($errors)
+                    || !is_array($temporary)
+                    || !is_array($keep)
+                    || !array_is_list($errors)
+                    || !array_is_list($temporary)
+                    || !array_is_list($keep)
+                    || count($errors) > 3
+                    || count($errors) !== count($keep)
+                    || count($errors) !== count($temporary)
+                ) {
 
-                        if ($uploadError === UPLOAD_ERR_NO_FILE) {
+                    throw new DomainException(
+                        'Sélection d’images invalide.'
+                    );
+                }
 
-                            $old = $keep[$index];
+                $images = [];
 
-                            if ($old === '') {
-                                continue;
-                            }
+                foreach ($errors as $index => $uploadError) {
 
-                            if (!is_string($old)
-                                || !in_array(
-                                    $old,
-                                    $existingImages,
-                                    true
-                                )
-                                || in_array($old, $images, true)) {
+                    if ($uploadError === UPLOAD_ERR_NO_FILE) {
 
-                                throw new DomainException(
-                                    'Image existante invalide.'
-                                );
-                            }
+                        $old = $keep[$index];
 
-                            $images[] = $old;
-
-                        } else {
-
-                            $path = ImageUpload::save([
-                                'error' => $uploadError,
-                                'tmp_name' => $temporary[$index]
-                            ]);
-
-                            $uploaded[] = $path;
-                            $images[] = $path;
+                        if ($old === '') {
+                            continue;
                         }
-                    }
 
-                    if (count($images) === 0) {
+                        if (
+                            !is_string($old)
+                            || !in_array($old, $existingImages, true)
+                            || in_array($old, $images, true)
+                        ) {
 
-                        throw new DomainException(
-                            'Ajoute au moins une image.'
-                        );
-                    }
+                            throw new DomainException(
+                                'Image existante invalide.'
+                            );
+                        }
 
-                    $values['images'] = $images;
-
-                    // Ajouter ou modifier la crèmerie
-
-                    if ($id === null) {
-
-                        $model->create($ownerId, $values);
-
-                        $uploaded = [];
-
-                        flash('Crèmerie ajoutée avec succès.');
-
-                        redirect('/');
+                        $images[] = $old;
 
                     } else {
 
-                        $model->updateOwned(
-                            $id,
-                            $ownerId,
-                            $values
-                        );
+                        $path = ImageUpload::save([
+                            'error' => $uploadError,
+                            'tmp_name' => $temporary[$index]
+                        ]);
 
-                        $uploaded = [];
-                        $this->cleanupUnusedImages($existingImages);
-
-                        flash('Crèmerie modifiée avec succès.');
-
-                        redirect('/shops/owned');
+                        $uploaded[] = $path;
+                        $images[] = $path;
                     }
                 }
 
-            } catch (Throwable $e) {
+                if (count($images) === 0) {
 
-                // Nettoyer les fichiers en cas d'échec
-
-                foreach ($uploaded as $image) {
-
-                    $file = dirname(__DIR__) . '/' . $image;
-
-                    if (is_file($file)) {
-                        @unlink($file);
-                    }
+                    throw new DomainException(
+                        'Ajoute au moins une image.'
+                    );
                 }
 
-                $values['images'] = $existingImages;
+                $values['images'] = $images;
 
-                if (!$e instanceof DomainException) {
-                    throw $e;
+                // Ajouter ou modifier la crèmerie
+                if ($id === null) {
+
+                    $model->create($ownerId, $values);
+
+                    $uploaded = [];
+
+                    flash('Crèmerie ajoutée avec succès.');
+
+                    redirect('/');
+
+                } else {
+
+                    $model->updateOwned(
+                        $id,
+                        $ownerId,
+                        $values
+                    );
+
+                    $uploaded = [];
+
+                    $this->cleanupUnusedImages($existingImages);
+
+                    flash('Crèmerie modifiée avec succès.');
+
+                    redirect('/shops/owned');
                 }
-
-                $error = $e->getMessage();
             }
-        }
 
-        render('shop-create', [
-            'values' => $values,
-            'error' => $error,
-            'editing' => $id !== null,
-            'shop_id' => $id,
-            'provinces' => (new Province($this->db))->all(),
-            'cities' => !empty($values['province_id'])
-                ? (new Ville($this->db))->byProvince(
-                    (int)$values['province_id']
-                )
-                : []
-        ]);
+        } catch (Throwable $e) {
+
+            // Nettoyer les fichiers en cas d'échec
+            foreach ($uploaded as $image) {
+
+                $file = dirname(__DIR__) . '/' . $image;
+
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+
+            $values['images'] = $existingImages;
+
+            if (!$e instanceof DomainException) {
+                throw $e;
+            }
+
+            $error = $e->getMessage();
+        }
     }
+
+    render('shop-create', [
+        'values' => $values,
+        'error' => $error,
+        'editing' => $id !== null,
+        'shop_id' => $id,
+        'provinces' => (new Province($this->db))->all(),
+        'cities' => !empty($values['province_id'])
+            ? (new Ville($this->db))->byProvince(
+                (int)$values['province_id']
+            )
+            : []
+    ]);
+}
+
 }

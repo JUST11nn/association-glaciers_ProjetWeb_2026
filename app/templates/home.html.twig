@@ -3,9 +3,11 @@
 {% block content %}
 
 <section class="panel">
+
     <h1>Découvrez les crèmeries du Canada</h1>
 
     <p>Trouvez votre prochaine destination gourmande parmi les crèmeries locales.</p>
+
 </section>
 
 <section class="panel">
@@ -97,8 +99,23 @@
                     Nouveautés
                 </option>
 
+                <option value="proximity"
+                    {% if filters.sort == 'proximity' %}selected{% endif %}>
+                    Les plus proches de moi
+                </option>
+
             </select>
         </label>
+
+        {# Coordonnées GPS #}
+
+        <input type="hidden"
+               name="latitude"
+               value="{{ filters.latitude ?? '' }}">
+
+        <input type="hidden"
+               name="longitude"
+               value="{{ filters.longitude ?? '' }}">
 
         <button type="submit">Rechercher</button>
 
@@ -107,6 +124,14 @@
         </a>
 
     </form>
+
+    <p id="location-status"
+       role="status"
+       aria-live="polite"></p>
+
+    <noscript>
+        <p>Le tri par proximité nécessite JavaScript.</p>
+    </noscript>
 
 </section>
 
@@ -164,6 +189,17 @@
             </div>
 
             <p>{{ cremerie.city_name }}, {{ cremerie.province_name }}</p>
+
+            {# Distance approximative de l'utilisateur #}
+
+            {% if cremerie.distance_km is defined
+                  and cremerie.distance_km is not null %}
+
+                <p class="shop-distance">
+                    📍 À {{ cremerie.distance_km|number_format(1, ',', ' ') }} km
+                </p>
+
+            {% endif %}
 
             <p>{{ cremerie.address }}</p>
 
@@ -250,7 +286,7 @@
 
 </nav>
 
-<script src="{{ base }}/search.js?v=7" defer></script>
+<script src="{{ base }}/search.js?v=8" defer></script>
 <script src="{{ base }}/favorites.js" defer></script>
 
 {% endblock %}
