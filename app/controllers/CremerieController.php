@@ -263,20 +263,29 @@ public function stores(): void {
     // Supprimer une cremerie
     public function delete(int $id): void {
 
-        $ownerId = $this->adminId();
+    $ownerId = $this->adminId();
 
-        csrf();
+    csrf();
 
-        if (!(new Cremerie($this->db))->deleteOwned($id, $ownerId)) {
+    $model = new Cremerie($this->db);
 
-            http_response_code(404);
-            exit('Crèmerie introuvable ou non autorisée.');
-        }
+    $images = array_column(
+        $model->images($id),
+        'image_url'
+    );
 
-        flash('Crèmerie supprimée avec succès.');
+    if (!$model->deleteOwned($id, $ownerId)) {
 
-        redirect('/shops/owned');
+        http_response_code(404);
+        exit('Crèmerie introuvable ou non autorisée.');
     }
+
+    $this->cleanupUnusedImages($images);
+
+    flash('Crèmerie supprimée avec succès.');
+
+    redirect('/shops/owned');
+}
 
     // Ajouter une cremerie
     public function create(): void {
@@ -289,22 +298,57 @@ public function stores(): void {
 
         $this->shopForm($id);
     }
+    private function cleanupUnusedImages(array $images): void {
+
+    try {
+        $query = $this->db->prepare(
+            "SELECT 1 FROM shop_images
+             WHERE image_url = ?
+             LIMIT 1"
+        );
+
+        foreach ($images as $image) {
+
+            if (!preg_match(
+                '~^uploads/[a-f0-9]{32}\.(jpg|png|webp)$~',
+                $image
+            )) {
+                continue;
+            }
+
+            $query->execute([$image]);
+
+            if (!$query->fetchColumn()) {
+
+                $file = dirname(__DIR__) . '/' . $image;
+
+                if (is_file($file) && !@unlink($file)) {
+                    error_log('Impossible de supprimer une image.');
+                }
+            }
+        }
+
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+    }
+}
 
     // Formulaire commun pour l'ajout et la modification
-    private function shopForm(?int $id): void {
+        private function shopForm(?int $id): void {
 
         $ownerId = $this->adminId();
         $model = new Cremerie($this->db);
 
         $values = [];
         $error = '';
+        $existingImages = [];
+        $uploaded = [];
 
         if ($id !== null) {
 
             $values = $model->find($id);
 
             if (!$values || (int)$values['owner_id'] !== $ownerId) {
-
                 http_response_code(404);
                 exit('Crèmerie introuvable ou non autorisée.');
             }
@@ -317,11 +361,13 @@ public function stores(): void {
 
             $values['province_id'] = $query->fetchColumn();
 
-            $values['images'] = array_column(
+            $existingImages = array_column(
                 $model->images($id),
                 'image_url'
             );
         }
+
+        $values['images'] = $existingImages;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -333,18 +379,8 @@ public function stores(): void {
                 'province_id',
                 'city_id'
             ] as $key) {
-
                 $values[$key] = trim(post($key));
             }
-
-            $rawImages = $_POST['images'] ?? [];
-
-            $values['images'] = is_array($rawImages)
-                ? array_map(
-                    fn($url) => is_string($url) ? trim($url) : '',
-                    array_slice($rawImages, 0, 3)
-                )
-                : [''];
 
             try {
 
@@ -352,7 +388,6 @@ public function stores(): void {
 
                 if (!isset($_POST['refresh_cities'])) {
 
-                    // Validation des champs obligatoires
                     if ($values['name'] === ''
                         || $values['description'] === ''
                         || $values['address'] === '') {
@@ -362,7 +397,6 @@ public function stores(): void {
                         );
                     }
 
-                    // Validation des longueurs
                     if (length($values['name']) > 150
                         || length($values['address']) > 255
                         || length($values['description']) > 5000) {
@@ -370,16 +404,15 @@ public function stores(): void {
                         throw new DomainException('Texte trop long.');
                     }
 
-                    // Validation du code postal
                     if (!preg_match(
                         '/^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i',
                         $values['postal_code']
                     )) {
-
-                        throw new DomainException('Code postal invalide.');
+                        throw new DomainException(
+                            'Code postal invalide.'
+                        );
                     }
 
-                    // Validation de la province et de la ville
                     $province = positiveId($values['province_id']);
                     $city = positiveId($values['city_id']);
 
@@ -394,48 +427,66 @@ public function stores(): void {
                         );
                     }
 
-                    // Maximum de trois images
-                    if (!is_array($rawImages)
-                        || count($rawImages) > 3) {
+                    // Gestion des images
+
+                    $files = $_FILES['images'] ?? [];
+                    $errors = $files['error'] ?? [];
+                    $temporary = $files['tmp_name'] ?? [];
+
+                    $keep = $_POST['existing_images'] ?? [];
+
+                    if (!is_array($errors)
+                        || !is_array($temporary)
+                        || !is_array($keep)
+                        || !array_is_list($errors)
+                        || !array_is_list($temporary)
+                        || !array_is_list($keep)
+                        || count($errors) > 3
+                        || count($errors) !== count($keep)
+                        || count($errors) !== count($temporary)) {
 
                         throw new DomainException(
-                            'Maximum trois images.'
+                            'Sélection d’images invalide.'
                         );
                     }
 
                     $images = [];
 
-                    foreach ($rawImages as $image) {
+                    foreach ($errors as $index => $uploadError) {
 
-                        if (!is_string($image)) {
+                        if ($uploadError === UPLOAD_ERR_NO_FILE) {
 
-                            throw new DomainException('Image invalide.');
+                            $old = $keep[$index];
+
+                            if ($old === '') {
+                                continue;
+                            }
+
+                            if (!is_string($old)
+                                || !in_array(
+                                    $old,
+                                    $existingImages,
+                                    true
+                                )
+                                || in_array($old, $images, true)) {
+
+                                throw new DomainException(
+                                    'Image existante invalide.'
+                                );
+                            }
+
+                            $images[] = $old;
+
+                        } else {
+
+                            $path = ImageUpload::save([
+                                'error' => $uploadError,
+                                'tmp_name' => $temporary[$index]
+                            ]);
+
+                            $uploaded[] = $path;
+                            $images[] = $path;
                         }
-
-                        $image = trim($image);
-
-                        if ($image === '') {
-                            continue;
-                        }
-
-                        // Validation des URL d'images
-                        if (strlen($image) > 2048
-                            || !filter_var($image, FILTER_VALIDATE_URL)
-                            || !in_array(
-                                strtolower(
-                                    parse_url($image, PHP_URL_SCHEME) ?? ''
-                                ),
-                                ['http', 'https'],
-                                true
-                            )
-                            || parse_url($image, PHP_URL_USER) !== null) {
-
-                            throw new DomainException(
-                                'URL d’image invalide.'
-                            );
-                        }
-
-                        $images[] = $image;
                     }
 
                     if (count($images) === 0) {
@@ -447,10 +498,13 @@ public function stores(): void {
 
                     $values['images'] = $images;
 
-                    // Ajouter ou modifier
+                    // Ajouter ou modifier la crèmerie
+
                     if ($id === null) {
 
                         $model->create($ownerId, $values);
+
+                        $uploaded = [];
 
                         flash('Crèmerie ajoutée avec succès.');
 
@@ -464,13 +518,33 @@ public function stores(): void {
                             $values
                         );
 
+                        $uploaded = [];
+                        $this->cleanupUnusedImages($existingImages);
+
                         flash('Crèmerie modifiée avec succès.');
 
                         redirect('/shops/owned');
                     }
                 }
 
-            } catch (DomainException $e) {
+            } catch (Throwable $e) {
+
+                // Nettoyer les fichiers en cas d'échec
+
+                foreach ($uploaded as $image) {
+
+                    $file = dirname(__DIR__) . '/' . $image;
+
+                    if (is_file($file)) {
+                        @unlink($file);
+                    }
+                }
+
+                $values['images'] = $existingImages;
+
+                if (!$e instanceof DomainException) {
+                    throw $e;
+                }
 
                 $error = $e->getMessage();
             }

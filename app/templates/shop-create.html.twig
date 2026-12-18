@@ -7,7 +7,8 @@
     <h1>{{ editing ? 'Modifier une crèmerie' : 'Ajouter une crèmerie' }}</h1>
 
     <form method="post"
-      action="{{ base }}{{ editing ? '/shops/' ~ shop_id ~ '/edit' : '/shops/create' }}">
+          enctype="multipart/form-data"
+          action="{{ base }}{{ editing ? '/shops/' ~ shop_id ~ '/edit' : '/shops/create' }}">
 
         <input type="hidden" name="jeton" value="{{ jeton }}">
 
@@ -20,7 +21,8 @@
 
         <label>
             Description
-            <textarea name="description" maxlength="5000"
+            <textarea name="description"
+                      maxlength="5000"
                       required>{{ values.description|default('') }}</textarea>
         </label>
 
@@ -42,7 +44,7 @@
 
         <h2>Images de la crèmerie</h2>
 
-        <p>Ajoute entre une et trois URL d'images.</p>
+        <p>Ajoute jusqu'à trois images JPG, PNG ou WEBP. Maximum 2 Mo par image.</p>
 
         <div id="images-container">
 
@@ -51,21 +53,26 @@
                 <div class="image-field">
 
                     <label>
-                        URL de l'image
+                        Sélectionner une image
 
-                        <input type="url"
+                        <input type="file"
                                name="images[]"
-                               value="{{ image }}"
-                               maxlength="2048"
-                               placeholder="https://..."
-                               {% if loop.first %}required{% endif %}>
+                               accept="image/jpeg,image/png,image/webp">
                     </label>
+
+                    <input type="hidden"
+                           name="existing_images[]"
+                           value="{{ image }}">
 
                     <img class="image-preview"
                          alt="Aperçu de l'image"
                          width="180"
                          referrerpolicy="no-referrer"
-                         hidden>
+                         {% if image %}
+                             src="{{ image starts with 'uploads/' ? base ~ '/' ~ image : image }}"
+                         {% else %}
+                             hidden
+                         {% endif %}>
 
                     <p class="image-status" role="status"></p>
 
@@ -86,8 +93,8 @@
         </button>
 
         <button type="submit">
-    {{ editing ? 'Enregistrer les modifications' : 'Ajouter la crèmerie' }}
-</button>
+            {{ editing ? 'Enregistrer les modifications' : 'Ajouter la crèmerie' }}
+        </button>
 
         <a href="{{ base }}/">Annuler</a>
 

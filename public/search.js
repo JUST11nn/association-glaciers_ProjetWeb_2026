@@ -58,7 +58,7 @@
       // Image
       if (store.image_url) {
         try {
-          const url = new URL(store.image_url);
+          const url = new URL(store.image_url, baseUrl);
 
           if (
             ["http:", "https:"].includes(url.protocol) &&

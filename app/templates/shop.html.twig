@@ -20,7 +20,7 @@
 
         {% for image in images %}
 
-            <img src="{{ image.image_url }}"
+            <img src="{{ image.image_url starts with 'uploads/' ? base ~ '/' ~ image.image_url : image.image_url }}"
                  alt="{{ cremerie.name }} - Photo {{ loop.index }}"
                  class="cremerie-image"
                  loading="lazy"

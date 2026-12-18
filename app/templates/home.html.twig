@@ -132,7 +132,7 @@
 
             {% if cremerie.image_url %}
 
-                <img src="{{ cremerie.image_url }}"
+                <img src="{{ cremerie.image_url starts with 'uploads/' ? base ~ '/' ~ cremerie.image_url : cremerie.image_url }}"
                      alt="{{ cremerie.name }}"
                      class="cremerie-image"
                      loading="lazy"
