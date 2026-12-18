@@ -4,49 +4,69 @@
 
   if (!container || !addButton) return;
 
+  const formats = ["image/jpeg", "image/png", "image/webp"];
+  const maxSize = 2 * 1024 * 1024;
+
   function updateButtons() {
     const fields = container.querySelectorAll(".image-field");
 
     addButton.hidden = fields.length >= 3;
 
     fields.forEach((field, index) => {
+      const input = field.querySelector('input[type="file"]');
+      const existing = field.querySelector('input[type="hidden"]');
+
       field.querySelector(".remove-image").hidden = index === 0;
-      field.querySelector("input").required = index === 0;
+
+      input.required = index === 0 && !existing.value;
     });
   }
 
   function prepareField(field) {
-    const input = field.querySelector("input");
+    const input = field.querySelector('input[type="file"]');
     const preview = field.querySelector(".image-preview");
     const status = field.querySelector(".image-status");
     const remove = field.querySelector(".remove-image");
 
-    function updatePreview() {
-      const value = input.value.trim();
+    const originalSrc = preview.getAttribute("src");
 
-      preview.hidden = true;
-      preview.removeAttribute("src");
+    let objectUrl = null;
+
+    function updatePreview() {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+
+      const file = input.files[0];
+
       status.textContent = "";
       input.setCustomValidity("");
+      preview.hidden = true;
+      preview.removeAttribute("src");
 
-      if (!value) return;
-
-      try {
-        const url = new URL(value);
-
-        if (
-          !["http:", "https:"].includes(url.protocol) ||
-          url.username ||
-          url.password
-        ) {
-          throw new Error();
+      if (!file) {
+        if (originalSrc) {
+          preview.src = originalSrc;
         }
-
-        preview.src = url.href;
-      } catch {
-        status.textContent = "URL invalide.";
-        input.setCustomValidity("Entre une URL valide.");
+        return;
       }
+
+      if (file.type && !formats.includes(file.type)) {
+        status.textContent = "Format accepté : JPG, PNG ou WEBP.";
+        input.setCustomValidity("Format invalide.");
+        return;
+      }
+
+      if (file.size > maxSize || file.size === 0) {
+        status.textContent =
+          "L'image doit être valide et faire au maximum 2 Mo.";
+        input.setCustomValidity("Taille invalide.");
+        return;
+      }
+
+      objectUrl = URL.createObjectURL(file);
+      preview.src = objectUrl;
     }
 
     preview.addEventListener("load", () => {
@@ -56,16 +76,22 @@
 
     preview.addEventListener("error", () => {
       preview.hidden = true;
-      status.textContent = "Impossible de charger cette image.";
+      status.textContent = "Impossible d'afficher cette image.";
+
+      if (input.files.length) {
+        input.setCustomValidity("Image invalide.");
+      }
     });
 
-    input.addEventListener("input", updatePreview);
+    input.addEventListener("change", updatePreview);
 
     remove.addEventListener("click", () => {
-      if (container.querySelectorAll(".image-field").length > 1) {
-        field.remove();
-        updateButtons();
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
       }
+
+      field.remove();
+      updateButtons();
     });
 
     updatePreview();
@@ -78,7 +104,8 @@
 
     const field = container.querySelector(".image-field").cloneNode(true);
 
-    field.querySelector("input").value = "";
+    field.querySelector('input[type="file"]').value = "";
+    field.querySelector('input[type="hidden"]').value = "";
     field.querySelector("img").removeAttribute("src");
     field.querySelector("img").hidden = true;
     field.querySelector(".image-status").textContent = "";
@@ -87,8 +114,6 @@
 
     prepareField(field);
     updateButtons();
-
-    field.querySelector("input").focus();
   });
 
   container.querySelectorAll(".image-field").forEach(prepareField);

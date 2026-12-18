@@ -13,14 +13,26 @@
     <p>{{ cremerie.address }}</p>
 
     <p>{{ cremerie.postal_code }}</p>
+{% if cremerie.latitude is not null
+      and cremerie.longitude is not null %}
 
+    <a class="button"
+       href="https://www.google.com/maps/dir/?api=1&amp;destination={{ (cremerie.latitude ~ ',' ~ cremerie.longitude)|url_encode }}"
+       target="_blank"
+       rel="noopener noreferrer">
+
+        📍 Voir l'itinéraire
+
+    </a>
+
+{% endif %}
     <p>{{ cremerie.description }}</p>
 
     <div class="shop-gallery">
 
         {% for image in images %}
 
-            <img src="{{ image.image_url }}"
+            <img src="{{ image.image_url starts with 'uploads/' ? base ~ '/' ~ image.image_url : image.image_url }}"
                  alt="{{ cremerie.name }} - Photo {{ loop.index }}"
                  class="cremerie-image"
                  loading="lazy"

@@ -17,7 +17,7 @@ define('BASE_URL', rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])
 
 require_once __DIR__.'/../app/core/Http.php';
 require_once __DIR__.'/../app/core/Database.php';
-
+require_once __DIR__.'/../app/core/ImageUpload.php';
 // Chargement des modeles
 foreach ([
     'Province',
@@ -63,7 +63,39 @@ if ($path === '/index.php') {
 
 $method = $_SERVER['REQUEST_METHOD'];
 
-try {
+try { 
+        // Affichage des images téléversées
+    if (preg_match(
+        '~^/uploads/([a-f0-9]{32}\.(jpg|png|webp))$~',
+        $path,
+        $matches
+    )) {
+
+        if ($method !== 'GET') {
+            header('Allow: GET');
+            http_response_code(405);
+            exit;
+        }
+
+        $file = __DIR__ . '/../app/uploads/' . $matches[1];
+
+        if (!is_file($file)) {
+            http_response_code(404);
+            exit('Image introuvable.');
+        }
+
+        $types = [
+            'jpg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp'
+        ];
+
+        header('Content-Type: ' . $types[$matches[2]]);
+        header('X-Content-Type-Options: nosniff');
+
+        readfile($file);
+        exit;
+    }
 
     // Routes des Sprints 1 et 2
     $routes = [
