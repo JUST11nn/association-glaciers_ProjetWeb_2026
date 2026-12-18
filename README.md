@@ -1,115 +1,88 @@
-# Les Glaciers — Sprint 1 (proposition à adapter et vérifier)
+# Association des glaciers et des glacières du Canada
 
-Objectif : inscription, connexion, déconnexion et profil client. PHP orienté objet, MVC, PDO, HTML/CSS/JS vanilla. Les vues Twig sont utilisées lorsque Composer a installé Twig ; sinon les vues PHP permettent de tester localement.
+Projet Web 1 — 582-32W-MA
+Collège de Maisonneuve
+Étudiant : Justin Bourdon
+Enseignant : Marcos Sanches
+Sprint 3
 
-## Installation locale
-
-1. Décompresser dans `C:\xampp\htdocs\sprint1_client` (les dossiers app, public, config doivent être directement dedans).
-2. Démarrer Apache et MySQL dans XAMPP. La configuration locale suppose le port 3307, la base `association_glaciers`, root sans mot de passe. Si nécessaire copier config/database.example.php en config/database.local.php et adapter les valeurs. Ce fichier est exclu de Git.
-3. Si les dix tables existent déjà, ne pas réexécuter schema.sql. Sinon l'importer sur une base vide. Exécuter seed.sql uniquement si les provinces/villes sont manquantes, dans la bonne base.
-4. Ouvrir http://localhost/sprint1_client/public/ . Apache doit permettre mod_rewrite et les fichiers .htaccess.
-5. Pour Twig, installer Composer si nécessaire, ouvrir un terminal dans le dossier racine et lancer `composer install`. Les fichiers Twig se trouvent dans app/templates. Ne pas utiliser de framework PHP.
-
-## Routes
-
-GET /register : formulaire; POST /register : création atomique du compte et du profil. GET/POST /login : authentification. GET /account : profil privé. GET/POST /account/edit : modification. POST /logout : déconnexion. POST /api/cities (province_id) : tableau JSON id/name. POST /api/account/password/validate (password, jeton) : critères et valid. Toutes les URL sont relatives au dossier public.
-
-## Déploiement
-
-Configurer l'hébergement WebDev pour exposer seulement public (ou maintenir les protections .htaccess et vérifier leur efficacité). Configurer la base distante, importer le schéma dans une base vide autorisée en retirant CREATE DATABASE et USE si nécessaire, puis seed.sql. Installer les dépendances Twig sur l'hôte ou transférer vendor généré localement si compatible. Ne jamais publier config/database.local.php ni données réelles. Vérifier HTTPS, routes et interdiction d'accès à config/app/database. Le déploiement et les tests réels restent à effectuer.
-
-## Vérifications
-
-Voir tests/manuel.md. Le schéma initial à dix tables est conservé. Aucun module fournisseur, produit, commande, recherche ou favoris n'est ajouté ici.
-
-## Fonctionnalités du Sprint 1
-
-- Inscription d'un client.
-- Sélection dynamique des provinces et des villes.
-- Connexion et déconnexion.
-- Consultation et modification du profil client.
-- Enregistrement des informations dans MySQL.
-- Gestion des sessions PHP.
-- Architecture MVC avec Twig et PDO.
-
-## Environnement local
-
-- Apache : port 8080.
-- MySQL : port 3307.
-- Base de données : association_glaciers.
-
-# Association des glaciers et des glacières du Canada — Sprint 2
-
-## Présentation du projet
+## Présentation
 
 Application Web permettant de découvrir les crèmeries du Canada, de rechercher des établissements, de consulter leurs évaluations et de gérer un compte client.
-
-Projet réalisé dans le cadre du cours Projet Web 1 (582-32W-MA), au Collège de Maisonneuve.
 
 ## Liens du projet
 
 - GitHub : https://github.com/JUST11nn/association-glaciers_ProjetWeb_2026
-- Produit en ligne : https://association-glaciers.kesug.com/sprint1_deploiement/public/
+- Produit en ligne : https://association-glaciers.kesug.com/siteweb_glaciers_production/public/
 
-## Technologies utilisées
+## Technologies
 
-- HTML5
-- CSS3
-- JavaScript vanilla
+- HTML5, CSS3 et JavaScript
 - PHP orienté objet
 - Architecture MVC
-- MySQL
-- PDO
-- Twig
-- Composer
-- API REST et JSON
+- MySQL et PDO
+- Twig et Composer
+- API HTTP et JSON
 - Git et GitHub
-- XAMPP
-- InfinityFree
+- XAMPP et InfinityFree
 
-## Fonctionnalités du Sprint 1
+## Sprint 1 — Gestion des clients
 
-- Inscription des clients.
-- Connexion et déconnexion.
+- Inscription, connexion et déconnexion.
 - Consultation et modification du profil.
 - Sélection dynamique des provinces et des villes.
 - Validation des formulaires.
-- Gestion des sessions PHP.
-- Enregistrement des données dans MySQL.
-- Protection des pages privées.
+- Gestion des sessions et des autorisations.
 
-## Fonctionnalités du Sprint 2
+## Sprint 2 — Gestion des crèmeries
 
-- Page d'accueil présentant les crèmeries.
-- Ajout, modification et suppression des crèmeries par un administrateur autorisé.
-- Gestion dynamique de trois images maximum par établissement.
-- Prévisualisation des images.
-- Recherche dynamique sans rechargement de page.
-- Filtrage par province et par ville.
-- Tri alphabétique.
-- Tri par évaluation, popularité et date d'ajout.
-- Pagination dynamique.
+- Affichage dynamique des crèmeries.
+- Ajout, modification et suppression des établissements.
 - Consultation des fiches détaillées.
-- Ajout et retrait des favoris.
+- Recherche dynamique sans rechargement.
+- Filtrage par province et par ville.
+- Tri alphabétique, par popularité, par évaluation et par date.
+- Pagination des résultats.
+- Gestion des favoris.
 - Consultation des commandes et des articles commandés.
-- Publication d'avis et affichage des évaluations.
-- Calcul de la moyenne des évaluations.
-- Mode clair et sombre avec mémorisation de la préférence.
+- Publication des avis et calcul des évaluations.
+- Mode clair et sombre.
 
-Certaines fonctionnalités initialement prévues pour le Sprint 3 ont été développées durant le Sprint 2.
+## Sprint 3 — Finalisation
 
-## Architecture du projet
+- Téléversement des images depuis l'ordinateur.
+- Enregistrement des fichiers images sur le serveur.
+- Enregistrement des chemins dans MySQL.
+- Prévisualisation, remplacement et suppression des images.
+- Validation des formats JPG, PNG et WEBP.
+- Maximum de trois images de 2 Mo chacune.
+- Intégration graphique et ajout du logo.
+- Amélioration de l'affichage responsive.
+- Géolocalisation avec autorisation de l'utilisateur.
+- Tri des crèmeries par proximité.
+- Affichage des distances en kilomètres.
+- Gestion des coordonnées GPS des crèmeries.
+- Accès aux itinéraires avec Google Maps.
+- Actualisation des données de démonstration.
+- Vérification des fonctionnalités et des permissions.
+
+## Architecture
 
 ```text
-sprint1_client/
+siteweb_glaciers_production/
 ├── app/
 │   ├── controllers/
 │   ├── core/
 │   ├── models/
-│   └── templates/
+│   ├── templates/
+│   ├── uploads/
+│   └── views/
 ├── config/
 ├── database/
+│   ├── schema.sql
+│   └── seed.sql
 ├── public/
+│   ├── assets/
 │   ├── index.php
 │   ├── account.js
 │   ├── favorites.js
@@ -121,36 +94,67 @@ sprint1_client/
 ├── tests/
 ├── vendor/
 ├── composer.json
+├── composer.lock
 └── README.md
 ```
 
-Le projet utilise une architecture MVC afin de séparer les données, la logique applicative et la présentation.
+L'architecture MVC sépare les données, la logique applicative et la présentation.
 
 ## Installation locale
 
 1. Placer le projet dans le dossier htdocs de XAMPP.
 2. Démarrer Apache et MySQL.
-3. Créer la base association_glaciers si elle n'existe pas.
-4. Importer le script SQL actualisé dans une base vide.
-5. Configurer les paramètres de connexion à MySQL.
-6. Installer les dépendances avec composer install.
-7. Vérifier que mod_rewrite est activé.
-8. Accéder au dossier public depuis le navigateur.
+3. Pour une nouvelle installation, importer database/schema.sql dans une base vide.
+4. Importer database/seed.sql pour ajouter les données de démonstration.
+5. Copier config/database.example.php vers config/database.local.php.
+6. Adapter les paramètres de connexion.
+7. Exécuter composer install dans le dossier du projet.
+8. Vérifier que mod_rewrite et l'extension PHP fileinfo sont activés.
+9. Vérifier que le dossier app/uploads est accessible en écriture.
+10. Accéder au dossier public dans le navigateur.
 
-Si la base existe déjà, sauvegarder les données et appliquer uniquement les modifications nécessaires.
+Ne pas réimporter schema.sql ou seed.sql dans une base déjà utilisée sans sauvegarde préalable.
 
-Le fichier config/database.local.php contient les paramètres propres à l'environnement et ne doit pas être publié sur GitHub.
+## Configuration locale
 
-## Environnement local
-
-- Serveur : XAMPP
+- PHP : 8.2
 - Apache : port 8080
 - MySQL : port 3307
 - Base de données : association_glaciers
 
+Exemple de configuration :
+
+```php
+<?php
+
+return [
+    'host' => '127.0.0.1',
+    'port' => 3307,
+    'name' => 'association_glaciers',
+    'user' => 'root',
+    'password' => ''
+];
+```
+
+URL locale si le projet est directement dans htdocs :
+
+http://localhost:8080/siteweb_glaciers_production/public/
+
+Adapter l'URL selon l'emplacement du dossier.
+
+## Comptes de démonstration locaux
+
+| Rôle           | Courriel                | Mot de passe        |
+| -------------- | ----------------------- | ------------------- |
+| Administrateur | admin.demo@example.com  | GlaciersAdmin!2026  |
+| Client         | client.demo@example.com | GlaciersClient!2026 |
+| Autre client   | autre.demo@example.com  | GlaciersAutre!2026  |
+
+Ces comptes correspondent aux données fictives de seed.sql et sont destinés aux tests locaux.
+
 ## Base de données
 
-La base de données repose sur dix tables :
+Le modèle physique contient dix tables :
 
 - users
 - customer_profiles
@@ -163,108 +167,118 @@ La base de données repose sur dix tables :
 - orders
 - order_items
 
-Les relations entre les tables permettent de gérer les utilisateurs, les établissements, les images, les favoris, les évaluations et les commandes.
+Les coordonnées GPS sont enregistrées dans shops.
 
-Les données de démonstration comprennent des établissements fictifs répartis dans plusieurs provinces canadiennes.
+Les chemins des images sont enregistrés dans shop_images.
+
+Un utilisateur ne peut publier qu'un seul avis par crèmerie.
 
 ## Routes principales
 
-| Méthode  | Route                          | Description                |
-| -------- | ------------------------------ | -------------------------- |
-| GET      | /                              | Page d'accueil             |
-| GET/POST | /register                      | Inscription                |
-| GET/POST | /login                         | Connexion                  |
-| POST     | /logout                        | Déconnexion                |
-| GET      | /account                       | Profil client              |
-| GET/POST | /account/edit                  | Modification du profil     |
-| GET      | /account/orders                | Liste des commandes        |
-| GET      | /account/orders/{id}           | Détail d'une commande      |
-| GET      | /shops/{id}                    | Fiche d'une crèmerie       |
-| GET/POST | /shops/create                  | Ajout d'une crèmerie       |
-| GET/POST | /shops/{id}/edit               | Modification               |
-| POST     | /shops/{id}/delete             | Suppression                |
-| GET      | /shops/owned                   | Gestion des crèmeries      |
-| GET      | /shops/favorites               | Favoris                    |
-| GET      | /api/stores                    | Recherche des crèmeries    |
-| POST     | /api/cities                    | Sélection des villes       |
-| POST     | /api/favorites                 | Gestion des favoris        |
-| POST     | /api/reviews                   | Publication d'un avis      |
-| POST     | /api/account/password/validate | Validation du mot de passe |
+| Méthode  | Route                | Description            |
+| -------- | -------------------- | ---------------------- |
+| GET      | /                    | Accueil                |
+| GET/POST | /register            | Inscription            |
+| GET/POST | /login               | Connexion              |
+| POST     | /logout              | Déconnexion            |
+| GET      | /account             | Profil                 |
+| GET/POST | /account/edit        | Modification du profil |
+| GET      | /account/orders      | Commandes              |
+| GET      | /account/orders/{id} | Détail d'une commande  |
+| GET      | /shops/{id}          | Fiche d'une crèmerie   |
+| GET/POST | /shops/create        | Ajout                  |
+| GET/POST | /shops/{id}/edit     | Modification           |
+| POST     | /shops/{id}/delete   | Suppression            |
+| GET      | /shops/owned         | Mes crèmeries          |
+| GET      | /shops/favorites     | Favoris                |
+| GET      | /uploads/{filename}  | Image téléversée       |
+
+## API
+
+| Méthode | Route                          | Fonction                              |
+| ------- | ------------------------------ | ------------------------------------- |
+| GET     | /api/stores                    | Recherche, filtres, tri et pagination |
+| POST    | /api/cities                    | Sélection dynamique des villes        |
+| POST    | /api/favorites                 | Ajout ou retrait d'un favori          |
+| POST    | /api/reviews                   | Publication d'un avis                 |
+| POST    | /api/account/password/validate | Validation du mot de passe            |
+
+Les requêtes JavaScript utilisent les API pour actualiser les données sans rechargement complet de la page.
 
 ## Gestionnaire de versions
 
-Le projet utilise Git et GitHub.
-
 ### Branches
 
-- main : branche principale.
-- develop : branche destinée à l'intégration des fonctionnalités.
-- feature/gestion-client : développement du Sprint 1.
-- feature/sprint2-cremeries : développement du Sprint 2.
+- main : version stable du projet.
+- develop : intégration des fonctionnalités.
+- feature/gestion-client : Sprint 1.
+- feature/sprint2-cremeries : Sprint 2.
+- feature/sprint3-finalisation : Sprint 3.
 
 ### Commits et pull requests
 
 Les modifications sont enregistrées à l'aide de commits descriptifs.
 
-Les pull requests permettent de suivre et d'intégrer les modifications entre les branches.
+Les pull requests permettent de vérifier et d'intégrer les fonctionnalités dans les branches principales.
 
-Principaux commits du Sprint 2 :
+### Bonnes pratiques
 
-- 7283151 : gestion des crèmeries, recherche dynamique et favoris.
-- 7d9c685 : commandes, avis, thème, tri et pagination.
-- a857154 : fusion de la pull request no 3 dans main.
-
-Le Sprint 2 a été intégré directement dans main par la pull request no 3. La synchronisation de develop reste à effectuer avant la poursuite du développement.
+- Séparation des fonctionnalités par branche.
+- Messages de commit descriptifs.
+- Vérification du code avant intégration.
+- Conservation de l'historique.
+- Exclusion des configurations confidentielles.
 
 ## Sécurité
 
-- Requêtes SQL préparées avec PDO.
+- Requêtes préparées avec PDO.
 - Hachage des mots de passe.
-- Gestion des sessions PHP.
-- Contrôle des autorisations.
-- Protection des formulaires par jetons CSRF.
+- Protection CSRF.
 - Validation des données côté serveur.
-- Exclusion des configurations confidentielles du dépôt GitHub.
+- Contrôle des rôles et des autorisations.
+- Validation des fichiers téléversés.
+- Protection des dossiers privés.
+- Exclusion des identifiants MySQL de GitHub.
 
-## Déploiement
+## Géolocalisation
 
-L'application utilise InfinityFree comme hébergeur.
+La position est demandée avec l'autorisation de l'utilisateur.
 
-Les paramètres de connexion à la base distante doivent être adaptés à l'environnement de production.
+Elle permet de calculer la distance entre l'utilisateur et les crèmeries.
 
-Le déploiement actualisé du Sprint 2 et sa validation en ligne restent à effectuer.
+Les coordonnées de l'utilisateur ne sont pas enregistrées dans la base de données, mais sont transmises dans les paramètres de recherche.
+
+Les établissements et leurs coordonnées de démonstration sont fictifs et approximatifs.
 
 ## Tests fonctionnels
 
-Les tests portent notamment sur :
+- Inscription et connexion.
+- Gestion du profil.
+- Gestion des crèmeries.
+- Téléversement des images.
+- Recherche, filtres et pagination.
+- Favoris et évaluations.
+- Consultation des commandes.
+- Contrôle des permissions.
+- Mode clair et sombre.
+- Affichage responsive.
+- Géolocalisation et tri par proximité.
+- Installation sur une base de test.
 
-- L'inscription et l'authentification.
-- La gestion du profil.
-- La gestion des crèmeries.
-- La recherche et les filtres.
-- Les favoris.
-- Les commandes.
-- Les évaluations.
-- La pagination.
-- Le changement de thème.
-- Les permissions des utilisateurs.
-- L'affichage sur ordinateur et mobile.
+Les vérifications locales ne remplacent pas la validation finale sur InfinityFree.
 
-Les résultats définitifs des tests seront documentés après validation.
+## Déploiement
 
-## Objectifs du Sprint 3
+Le projet est hébergé sur InfinityFree.
 
-- Finaliser l'intégration graphique selon les maquettes Figma.
-- Améliorer l'expérience utilisateur.
-- Ajouter éventuellement la géolocalisation et le tri par proximité.
-- Compléter les tests fonctionnels et de sécurité.
-- Finaliser la documentation technique.
-- Valider le déploiement final.
+La configuration MySQL doit être adaptée au serveur distant.
 
-## État du projet
+Les fichiers confidentiels ne doivent pas être publiés sur GitHub.
 
-Sprint 1 : développé.
+Le déploiement et la validation en ligne du Sprint 3 constituent les dernières étapes de livraison.
 
-Sprint 2 : fonctionnalités développées et intégrées dans la branche main.
+## Ressources
 
-Sprint 3 : à compléter.
+- Maquettes graphiques : Figma.
+- Images de démonstration : Pexels.
+- Itinéraires : Google Maps.

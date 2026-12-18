@@ -9,6 +9,12 @@
   const province = form.querySelector("#filter-province");
   const city = form.querySelector("#filter-city");
   const search = form.elements.q;
+  const sort = form.elements.sort;
+  const latitude = form.elements.latitude;
+  const longitude = form.elements.longitude;
+  const locationStatus = document.querySelector("#location-status");
+
+  if (!sort || !latitude || !longitude || !locationStatus) return;
 
   const base = form.getAttribute("action");
   const baseUrl = new URL(base, window.location.href);
@@ -16,6 +22,54 @@
 
   let timer;
   let request;
+  let positionRequest;
+
+  // Vérifier les coordonnées
+  function hasCoordinates() {
+    const lat = Number(latitude.value);
+    const lon = Number(longitude.value);
+
+    return (
+      latitude.value !== "" &&
+      longitude.value !== "" &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lon) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lon >= -180 &&
+      lon <= 180
+    );
+  }
+
+  function clearCoordinates() {
+    latitude.value = "";
+    longitude.value = "";
+  }
+
+  // Demander la position de l'utilisateur
+  function getPosition() {
+    if (!navigator.geolocation) {
+      return Promise.reject(new Error("Géolocalisation indisponible"));
+    }
+
+    if (!positionRequest) {
+      positionRequest = new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          (position) => resolve(position.coords),
+          reject,
+          {
+            enableHighAccuracy: false,
+            timeout: 10000,
+            maximumAge: 60000,
+          },
+        );
+      }).finally(() => {
+        positionRequest = null;
+      });
+    }
+
+    return positionRequest;
+  }
 
   // Filtrer les villes selon la province
   function filterCities() {
@@ -40,25 +94,28 @@
       : "";
   }
 
-  // Afficher les cremeries
+  // Afficher les crèmeries
   function displayStores(stores) {
     results.replaceChildren();
 
     if (!stores.length) {
       const message = document.createElement("p");
+
       message.textContent = "Aucune crèmerie trouvée.";
+
       results.appendChild(message);
       return;
     }
 
     stores.forEach((store) => {
       const card = document.createElement("article");
+
       card.className = "panel";
 
       // Image
       if (store.image_url) {
         try {
-          const url = new URL(store.image_url);
+          const url = new URL(store.image_url, baseUrl);
 
           if (
             ["http:", "https:"].includes(url.protocol) &&
@@ -82,10 +139,12 @@
 
       // Nom
       const title = document.createElement("h2");
+
       title.textContent = store.name;
 
-      // Evaluations
+      // Évaluations
       const ratingBox = document.createElement("div");
+
       ratingBox.className = "shop-rating";
 
       const reviewCount = Number(store.review_count);
@@ -93,6 +152,7 @@
 
       if (reviewCount > 0) {
         const stars = document.createElement("span");
+
         stars.className = "rating-stars";
 
         const rounded = Math.max(0, Math.min(5, Math.round(average)));
@@ -104,6 +164,7 @@
         score.textContent = average.toFixed(1).replace(".", ",") + "/5";
 
         const count = document.createElement("span");
+
         count.textContent = "(" + reviewCount + " avis)";
 
         ratingBox.append(stars, score, count);
@@ -117,12 +178,15 @@
       location.textContent = store.city_name + ", " + store.province_name;
 
       const address = document.createElement("p");
+
       address.textContent = store.address;
 
       const description = document.createElement("p");
+
       description.textContent = store.description;
 
       const link = document.createElement("a");
+
       link.className = "shop-link";
 
       link.href = new URL(
@@ -132,7 +196,32 @@
 
       link.textContent = "Découvrir cette crèmerie →";
 
-      card.append(title, ratingBox, location, address, description, link);
+      card.append(title, ratingBox, location);
+
+      // Afficher la distance en kilomètres
+      if (
+        store.distance_km !== null &&
+        store.distance_km !== undefined &&
+        store.distance_km !== "" &&
+        Number.isFinite(Number(store.distance_km)) &&
+        Number(store.distance_km) >= 0
+      ) {
+        const distance = document.createElement("p");
+
+        distance.className = "shop-distance";
+
+        distance.textContent =
+          "📍 À " +
+          Number(store.distance_km).toLocaleString("fr-CA", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }) +
+          " km";
+
+        card.appendChild(distance);
+      }
+
+      card.append(address, description, link);
 
       // Favoris
       if (results.dataset.canFavorite === "1") {
@@ -189,7 +278,7 @@
     });
   }
 
-  // Recuperer les filtres
+  // Récupérer les filtres
   function getParams(page = 1) {
     const params = new URLSearchParams(new FormData(form));
 
@@ -199,19 +288,26 @@
       }
     }
 
+    if (sort.value !== "proximity") {
+      params.delete("latitude");
+      params.delete("longitude");
+    }
+
     params.set("page", String(page));
 
     return params;
   }
 
-  // Creer une adresse avec les filtres
+  // Construire l'adresse avec les filtres
   function pageUrl(page) {
     const url = new URL(baseUrl);
+
     url.search = getParams(page).toString();
+
     return url;
   }
 
-  // Afficher les boutons de pagination
+  // Pagination
   function displayPagination(info) {
     pagination.replaceChildren();
 
@@ -248,7 +344,7 @@
     }
   }
 
-  // Charger les resultats avec Fetch
+  // Charger les crèmeries avec Fetch
   async function loadStores(page = 1, updateUrl = true) {
     clearTimeout(timer);
 
@@ -258,7 +354,51 @@
 
     const currentRequest = request;
 
+    let fallback = false;
+
+    // Géolocalisation
+    if (sort.value === "proximity") {
+      if (!hasCoordinates()) {
+        locationStatus.textContent =
+          "Autorise la localisation pour trouver les crèmeries proches.";
+
+        try {
+          const coords = await getPosition();
+
+          if (currentRequest !== request || currentRequest.signal.aborted)
+            return;
+
+          // Réduire la précision des coordonnées
+          latitude.value = coords.latitude.toFixed(3);
+          longitude.value = coords.longitude.toFixed(3);
+        } catch (error) {
+          if (currentRequest !== request || currentRequest.signal.aborted)
+            return;
+
+          clearCoordinates();
+
+          sort.value = "name";
+          fallback = true;
+
+          locationStatus.textContent =
+            "Localisation refusée ou indisponible. Tri alphabétique utilisé.";
+        }
+      }
+
+      if (sort.value === "proximity") {
+        locationStatus.textContent =
+          "Tri selon ta position approximative — distance à vol d'oiseau.";
+      }
+    } else {
+      clearCoordinates();
+
+      locationStatus.textContent = "";
+    }
+
+    if (currentRequest !== request || currentRequest.signal.aborted) return;
+
     const apiUrl = new URL("api/stores", baseUrl);
+
     apiUrl.search = getParams(page).toString();
 
     status.textContent = "Chargement...";
@@ -290,8 +430,12 @@
 
       const url = pageUrl(data.pagination.page);
 
-      if (updateUrl && url.href !== window.location.href) {
-        history.pushState({}, "", url);
+      if (url.href !== window.location.href) {
+        if (updateUrl) {
+          history.pushState({}, "", url);
+        } else if (fallback) {
+          history.replaceState({}, "", url);
+        }
       }
     } catch (error) {
       if (error.name === "AbortError" || currentRequest !== request) return;
@@ -303,6 +447,7 @@
   // Recherche
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+
     loadStores(1);
   });
 
@@ -317,14 +462,15 @@
   // Filtres
   province.addEventListener("change", () => {
     filterCities();
+
     loadStores(1);
   });
 
   city.addEventListener("change", () => loadStores(1));
 
-  form.elements.sort.addEventListener("change", () => loadStores(1));
+  sort.addEventListener("change", () => loadStores(1));
 
-  // Pagination
+  // Navigation entre les pages
   pagination.addEventListener("click", (event) => {
     const link = event.target.closest("a");
 
@@ -342,7 +488,7 @@
     loadStores(page);
   });
 
-  // Reinitialiser les filtres
+  // Réinitialiser les filtres
   const resetLink = document.querySelector("#reset-filters");
 
   resetLink?.addEventListener("click", (event) => {
@@ -354,22 +500,36 @@
     filterCities();
 
     city.value = "";
-    form.elements.sort.value = "name";
+    sort.value = "name";
+
+    clearCoordinates();
+
+    locationStatus.textContent = "";
 
     loadStores(1);
   });
 
-  // Navigation precedente et suivante du navigateur
+  // Boutons arrière et avant du navigateur
   window.addEventListener("popstate", () => {
     const params = new URLSearchParams(window.location.search);
 
     search.value = params.get("q") || "";
+
     province.value = params.get("province_id") || "";
 
     filterCities();
 
     city.value = params.get("city_id") || "";
-    form.elements.sort.value = params.get("sort") || "name";
+
+    sort.value = params.get("sort") || "name";
+
+    if (!sort.value) sort.value = "name";
+
+    latitude.value =
+      sort.value === "proximity" ? params.get("latitude") || "" : "";
+
+    longitude.value =
+      sort.value === "proximity" ? params.get("longitude") || "" : "";
 
     loadStores(Number(params.get("page") || 1), false);
   });
